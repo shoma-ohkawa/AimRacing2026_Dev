@@ -37,6 +37,11 @@
 | 2026/11/13 | **遷移の骨格は (1): 踏襲して整理。** `GameFlowGraph` の 1 か所定義、差分ロード、どのシーンからでも起動できる Bootstrap を残す。選んだ理由は、最も軽量で高速なこと(遷移の重さはシーンの読み込みとカメラの作成が支配的で、差分ロードが最も有利。`推定`)。S-2・S-3 の問題(購読の残りなど)は、作り直しで直す。読み込みの先読みなどで遷移の `work` を縮められるかは、設計で扱う | あなたの回答(推奨を採用) |
 | 2026/11/13 | **設計の未決 7 件を、`Temp_RebuildDesign.md` の案どおりに決めた。** ① G1 の目標値: 1 日 140〜160 プレイを再起動なしで回せる増加(約 33 MB/周以下。`推定`) ② Opening・Menu の FPS の下限: (3) 相当へ戻す場合に決める ③ Cinemachine の優先度: シーンごとの帯 ④ `Result` の表示用カメラ: 常駐の表示用カメラ(DLSS なし) ⑤ 曲間の Splash 挿入: `StateCameraProfile` のカリング ⑥ Loading 画面: `Manager` に常駐(効果は全段のあとに確認) ⑦ 緊急リセット: `MenuState` の購読を `OnDestroy` でも解除(`Exit()` は呼ばない)。未決のまま: 他メンバーの担当者への確認、範囲の端・ポートフォリオ。3 章の他の案(F-2〜F-7、C-8、3.6、3.7)は、案のまま | あなたの回答(「案どおりに決める」) |
 | 2026/11/13 | **進め方: 再構築・再作成は、勝手に進めず、1 つずつ、確認と仕様の決定をしながら進める。** 1 ファイル(または 1 つのまとまり)ごとに、現行の挙動、変える点の候補、決めることの選択肢と推奨を示し、あなたが決めてから変更する。「進める」などの指示を、未決の仕様の承認として扱わない。案は、あなたが決めるまで案のまま(「承認と解釈」として記録しない)。次のファイルへは、自動で進まない | あなたの指示(「再生成、再構築の際は勝手に行わず一つずつ確認や仕様を決めながら進めていきたい」)。段 0 を仕様の決定なしで書き直したため、復元した |
+| 2026/11/14 | **名前と API(`Temp_RebuildDesign.md` の 3.6)のうち、名前の維持を 3 点決めた。** ① 外から呼ばれる名前と型(`GameFlowRunner` の 5 つ、`GameStateId`、`AutoDemoDriver`、`SingletonMonoBehaviour`、`AppLog`)は維持 ② State のクラス名(7 つ)、`GameStateBindingBase`、`MenuState.m_isEntryTransmissionActive` は維持(`TrackDriveSession` が private 変数をリフレクションで読むため。名前を変えると、エラーなしで自動周回が止まる) ③ `PlayerInput` から呼ぶメソッド名(`OnPedal`・`OnTriger` ほか 8 件)は維持(`OnTriger` の綴りも)。この 3 点は、「全面刷新(クラス名も変える)」への、名前を変えない例外。3.6 の他の行(役割が変わるもの、`static` の接頭辞)は案のまま | あなたの回答(3 件とも推奨を採用) |
+| 2026/11/14 | **常駐・シングルトンの仕組みは、`Manager.unity`・`SingletonMonoBehaviour`・`DontDestroyOnLoad` の 3 つとも使い続ける。それぞれに適したオブジェクトを置くよう、調整する。** 2 つ・1 つへの集約はしない。置く基準と現状の置き場は、`Temp_RebuildDesign.md` の 3.6(基準は案) | あなたの回答(「３つを使用のままでいきますが、それぞれに適したオブジェクトを置くように調整を行います」) |
+| 2026/11/14 | **`SingletonMonoBehaviour` の仕様 4 点: ① `HasInstance` を足す ② `Instance` の未配置エラーは維持する ③ 重複は現行のまま(`Destroy(this)`。`GameFlowRunner` に `Awake` と `Instance != this` を足す) ④ `static` は `s_`(bool は `s_b`)、定数と `static readonly` は `k_`。** 根拠は、リリースの `Player.log` の未配置エラー(起動の `MultiScreenOutput` が 26 本、終了直前の `GameFlowRunner` が 11 本。どちらも誤報)。詳細は `Temp_RebuildDesign.md` の 3.6 | あなたの回答(「4点とも推奨」) |
+| 2026/11/14 | **`Manager`(`Manager.unity`)、`OnDestroy`、シングルトンの配置オブジェクトの整理は、再構築・再作成が終わったあとに、あなたが行う。** 上の「3 つとも使い続け、適したオブジェクトを置く」調整は、この整理のこと。再構築・再作成の間は、既存の配置と `OnDestroy` を、設計で決めた変更(新設の `CameraRig`・Loading 画面を `Manager` に置く、`MenuState` の購読を `OnDestroy` でも解除、`GameFlowRunner` の `Awake` の追加)以外では動かさない(私の進め方。案) | あなたの指示(「再構成、再作成が終わったらManager,OnDestroy,シングルトンの配置オブジェクトの整理を行うので把握しておいてください」) |
+| 2026/11/15 | **`AppLog` の仕様 4 点: ① `Log` の条件は `UNITY_EDITOR` + `UNITY_INCLUDE_INSTRUMENTATION`(`DEVELOPMENT_BUILD` の後継) ② 記号は `AppLog` の `k_` の定数にする(`MultiScreenOutput`・`WindowsMonitorInfo` の `[Conditional]` は、段 1 で追随) ③ `Perf*`・`AutoDemoDriver` の素の `Debug.*` は、素のまま(規則の例外) ④ `LogException`・`LogFormat`・一度だけ出す・自動プレフィックスは足さない。** 名前・署名、`Log` がリリースで消えること、`LogWarning`・`LogError` がリリースでも出ることは変えない。詳細は `Temp_RebuildDesign.md` の 3.6 | あなたの回答(「4点とも推奨」) |
 
 根拠(計測と分析)は、`PerfFindings.md` の 2026/11/12 の追記と、`CurrentStateAnalysis.md`。
 
@@ -74,11 +79,11 @@
 | 0 設計 | 目標、構成(カメラ、遷移、State、画面出力)、名前と API の方針、移行計画を決める。**検討中の 2 件(カメラ構成、遷移の骨格)が決まるまで、段 0 以降は始めない** | `Temp_RebuildDesign.md`(一時。決まってから作る) |
 | 1 控え | 全面刷新で失うものを、先に記録する。現行の Inspector の値(秒数・色・BGM 別の保持秒数・`GameStateId` の整数・各 State の設定)、シーンの配線(どのシーンの、どの GameObject に何が付いているか)、呼び出し側(他メンバーのファイルを含む)。**設計に依存しないので、設計と並行して進められる** | `Temp_RebuildSnapshot.md`(一時。2026/11/12 に作成済み) |
 | 2 実装 | 段 0 → 6。各段: 設計の確認 → 実装 → コンパイル → シーンの張り直し → Missing Script 0 → Editor での通し再生 → docs → コミット | コード、シーン |
-| 3 仕上げ | 実機ビルド、計測(まとめて。効果の確認)、docs の更新、一時ファイルの削除 | |
+| 3 仕上げ | 実機ビルド、計測(まとめて。効果の確認)、docs の更新、一時ファイルの削除。**これとは別に、`Manager`・`OnDestroy`・シングルトンの配置オブジェクトの整理を、あなたが行う(2026/11/14。時期は、再構築・再作成の終了後。計測の前か後か、一時ファイルの削除との前後は未決)** | |
 
 ## 4. 現在位置
 
-**フェーズ 0(設計)。検討中だった 2 件(カメラ構成、遷移の骨格)は、2026/11/13 に決めた(どちらも (1)。「2. 決定事項」)。`Temp_RebuildDesign.md` を同日に作成し、その「6」の 7 件を決めた。次は、3.6(名前と API の方針)を確認して、段 0 に進むこと。** フェーズ 1(控え)は、2026/11/12 に作成した(`Temp_RebuildSnapshot.md`)。優先順位は、2026/11/13 に決めた(「2. 決定事項」)。コード・アセットの変更は、まだない。
+**フェーズ 0(設計)。検討中だった 2 件(カメラ構成、遷移の骨格)は、2026/11/13 に決めた(どちらも (1)。「2. 決定事項」)。`Temp_RebuildDesign.md` を同日に作成し、その「6」の 7 件を決めた。3.6(名前と API の方針)のうち、名前の維持 3 点と、3 つの仕組みを使い続けること、`SingletonMonoBehaviour` の仕様 4 点を 2026/11/14 に決めた(「2. 決定事項」)。`AppLog` の仕様 4 点も、2026/11/15 に決めた。段 0 の 2 ファイル(`SingletonMonoBehaviour.cs`、`AppLog.cs`)は書き直した(「5. 進捗表」は作業中。Editor での確認が残る)。次は段 1(カメラ)。** フェーズ 1(控え)は、2026/11/12 に作成した(`Temp_RebuildSnapshot.md`)。優先順位は、2026/11/13 に決めた(「2. 決定事項」)。コードの変更は、`SingletonMonoBehaviour.cs` と `AppLog.cs` だけ(2026/11/26 にコミット)。アセットの変更は、まだない。
 
 検討していたこと(2026/11/13 に、どちらも (1) で決定。選択肢と材料の記録):
 
@@ -101,7 +106,7 @@
 
 1. カメラ構成(優先順位 ①)は、(1) で決めた。A-4 の調査(優先順位 ②)は終えた(原因は未特定)。切り分けの実験(`PerfFindings.md` の追記の E1・E3)は取らない。
 2. 遷移の骨格は、(1) で決めた。突入演出は「一度廃止」と決めた。
-3. **`Temp_RebuildDesign.md` の 3.6(名前と API の方針。案)を確認する。** 確認したら、段 0(`SingletonMonoBehaviour`、`AppLog`)に進む。**段 0 以降は、1 ファイルずつ、仕様を決めてから変える**(「2. 決定事項」の進め方)。未決の 2 件(他メンバーの担当者への確認、範囲の端・ポートフォリオ)と、3 章の他の案(F-2〜F-7、C-8、3.7)は、該当する段の着手前に確認する。
+3. `Temp_RebuildDesign.md` の 3.6 の名前の維持 3 点と、`SingletonMonoBehaviour` の仕様 4 点(2026/11/14)と、`AppLog` の仕様 4 点(2026/11/15)は、決めた。段 0 の 2 ファイルは書き直した(あなたの Editor での確認が残る)。**次は段 1(カメラ)**(「2. 決定事項」の進め方。自動では進まない)。3.6 の他の行(役割が変わるもの)、未決の 2 件(他メンバーの担当者への確認、範囲の端・ポートフォリオ)、3 章の他の案(F-2〜F-7、C-8、3.7)は、該当する段の着手前に確認する。
 4. 「計測は全段のあと」の決定のままだと、カメラ構成の効果が分かるのが最後になる。カメラに関わる段(段 1 とシーン)だけ先に作って周回計測するかは、未決(決定を変える場合は「2. 決定事項」に行を足す)。
 
 そのほかの未決:
@@ -113,6 +118,7 @@
 | 範囲の端 | `.cs` 以外(`Tools/PerfViewer/`、`Tools/Portfolio/`)を含めるか。ヘッダのない自作ファイルがあるか(未確認) |
 | 突入演出の既定 | **決定済み(2026/11/13): 一度廃止**(「2. 決定事項」)。`Map.unity` は `BlurFocus`(4)、コードの既定は `LaunchCombo` だった。廃止の影響範囲(`RacingState`、`Map.unity`、`GameStates.md`)は、段 3・段 4 で直す |
 | ポートフォリオの残り | `Tools/Portfolio/`、`Templates/PortfolioKit/`(未追跡で、この PC だけにある)、`E:\AimRacing\AimRacing2026_Portfolio` の扱い |
+| `Manager`・`OnDestroy`・シングルトンの配置の整理 | あなたが、再構築・再作成の終了後に行う(2026/11/14)。材料は、`Temp_RebuildDesign.md` の 3.6(現状の置き場の表、置く基準の案、仕様 4 点)と、`OnDestroy` の誤報(終了直前の `GameFlowRunner` 未配置エラー 11 本。`GameStateBindingBase.OnDestroy` の `Instance?.Unregister`。`HasInstance` で避けられる)。**この整理が一時ファイルの削除より後になる場合は、材料を `CommonFoundation.md` などの恒久の docs へ移してから削除する(`CLAUDE.md` の「進行中の作業」は、4 つの一時ファイルの削除を終了条件にしている)** |
 
 ## 5. 進捗表
 
@@ -126,8 +132,8 @@
 
 | 段 | ファイル | 区分 | 状態 | 更新(日付・PC) | メモ |
 |---|---|---|---|---|---|
-| 0 | `Utility/SingletonMonoBehaviour.cs` | 再作成 | 未着手 | | |
-| 0 | `Utility/AppLog.cs` | 再作成 | 未着手 | | |
+| 0 | `Utility/SingletonMonoBehaviour.cs` | 再作成 | 作業中 | 2026/11/14 `5600X_3060Ti` | 仕様 4 点は決定済み。`HasInstance` を足した。コンパイルの確認、Editor での通し再生が残る |
+| 0 | `Utility/AppLog.cs` | 再作成 | 作業中 | 2026/11/15 `5600X_3060Ti` | 仕様 4 点は決定済み(3.6)。条件記号を `UNITY_INCLUDE_INSTRUMENTATION` に変え、`k_` の定数を足した。Roslyn でコンパイルと呼び出しの除去を確認済み。Editor での確認(UAC0009 が `AppLog` から消えたか)、Development Build での出力が残る。`MultiScreenOutput`・`WindowsMonitorInfo` の `[Conditional]` は段 1 |
 | 1 | `Camera/MultiScreenOutput.cs` | 再構築 | 未着手 | | |
 | 1 | `Camera/MultiScreenSourceCamera.cs` | 再構築 | 未着手 | | |
 | 1 | `Camera/WindowsMonitorInfo.cs` | 再作成 | 未着手 | | |
@@ -184,6 +190,13 @@
 
 | 日付 | PC | 内容 | コミット |
 |---|---|---|---|
+| 2026/11/26 | 開発用 `5600X_3060Ti` | 11/14〜11/15 の未コミットの変更(`SingletonMonoBehaviour.cs`、`AppLog.cs`、docs 4 本)を、コミットしてプッシュする。段 0 の 2 ファイルは、Unity Editor での確認が未なので「作業中」のまま。未追跡の `Readme.txt` と `Tools/Portfolio/PortfolioRepositoryTemplate.md` は含めない | この行を追加したコミット |
+| 2026/11/15 | 開発用 `5600X_3060Ti` | `AppLog` の仕様 4 点を決め(「2. 決定事項」)、`AppLog.cs` を変えた。変更は、`Log` の条件記号を `DEVELOPMENT_BUILD` から `UNITY_INCLUDE_INSTRUMENTATION` に変えたこと、記号の `k_` の定数 2 つの追加、ヘッダの最終更新日だけ。名前・署名・`LogWarning`・`LogError` は現行のまま。Unity 同梱の Roslyn で、`SingletonMonoBehaviour.cs` と一緒に、警告をエラー扱いにしてコンパイルが通ることを確認した。呼び出し側を別にコンパイルし、`Log` の呼び出しが、記号なしと `DEVELOPMENT_BUILD` だけでは除去され、`UNITY_EDITOR` と `UNITY_INCLUDE_INSTRUMENTATION` では残ることを確認した(`実測`)。`docs/CommonFoundation.md`・`Temp_RebuildDesign.md` の 3.6・6 章・`PerfFindings.md` の E-2 を更新した。未確認: Development Build で `Log` が出ること、UAC0009 が消えたこと(Unity Editor)。`MultiScreenOutput`・`WindowsMonitorInfo` の `[Conditional]` は未変更(段 1)。未コミット | 未コミット |
+| 2026/11/15 | 開発用 `5600X_3060Ti` | `AppLog` の調査: `[Conditional("DEVELOPMENT_BUILD")]` の置き換え先は `UNITY_INCLUDE_INSTRUMENTATION`(Unity 公式の 6.6 移行ガイド。`文書`)、素の `Debug.Log` を使う `Perf*`・`AutoDemoDriver` の 22 か所がリリースの `Player.log` に出る(`lap_report.py --log` が読む)ことを確認した(`コード`)。仕様の決定は、まだ。コード・アセットの変更はなし。未コミット | 未コミット |
+| 2026/11/14 | 開発用 `5600X_3060Ti` | 「再構築・再作成が終わったら、`Manager`・`OnDestroy`・シングルトンの配置オブジェクトの整理を行う」との連絡を受け、「2. 決定事項」・手順のフェーズ 3・「4. 現在位置」の未決に記録した。再構築・再作成の間は、設計で決めた変更以外で、既存の配置と `OnDestroy` を動かさない方針にした(案)。`Temp_RebuildDesign.md` の 3.6 にも追記した。コード・アセットの変更はなし。未コミット | 未コミット |
+| 2026/11/14 | 開発用 `5600X_3060Ti` | `SingletonMonoBehaviour` の仕様 4 点を決め(「2. 決定事項」)、`SingletonMonoBehaviour.cs` を変えた。変更は `HasInstance`(`public static bool`。未配置・破棄済みは、エラーなしで `false`)の追加と、ヘッダの最終更新日だけ。名前・署名・`Instance` の未配置エラー・`Destroy(this)` は現行のまま。Unity 同梱の Roslyn で `AppLog.cs` と一緒にコンパイルし、エラー・警告 0(`UNITY_EDITOR` 定義。Unity Editor でのコンパイルではない)。`docs/CommonFoundation.md` と `Temp_RebuildDesign.md` の 3.6・6 章を更新した。未確認: Editor での通し再生、Missing Script(アセットの変更はなく、自作の存在確認の置き換えもまだ)。未コミット | 未コミット |
+| 2026/11/14 | 開発用 `5600X_3060Ti` | `Manager.unity`・`DontDestroyOnLoad`・`SingletonMonoBehaviour` の役割の違い(寿命、一意性とアクセス、Manager より先に作るもの)を整理し、「3 つとも使い続け、それぞれに適したオブジェクトを置くよう調整する」と決まった(「2. 決定事項」)。置く基準(案)と現状の置き場を、設計の 3.6 に記録した。調整が要りそうな点: `SoundManager`・`TcpServer` は Manager に置いたうえで `DontDestroyOnLoad` も呼ぶ、`HandleManager` は Map だけ、`DebugDevice` は未配置(いずれも他メンバーのファイル)。`SingletonMonoBehaviour` の 4 点(`HasInstance`、未配置エラー、重複の扱い、`static` の接頭辞)は未回答。コード・アセットの変更はなし。未コミット | 未コミット |
+| 2026/11/14 | 開発用 `5600X_3060Ti` | 3.6(名前と API の方針)を、現行コード(`316db9f`)と照合した。外から使われる名前を数え(`GameFlowRunner` の 5 つは他メンバーの 7 本、`GameStateId` は 8 本、`AutoDemoDriver` は `DebugKey` だけ)、案になかった依存を見つけた(`TrackDriveSession` が `MenuState.m_isEntryTransmissionActive` をリフレクションで読む。`MenuInputValidation`・`AimRacingPlayModeGuard` が State の型名を使う。`PlayerInput` がメソッド名を文字列で保存)。名前の維持 3 点を決めた(「2. 決定事項」)。`Temp_RebuildDesign.md` の 3.6・6 章と、この進捗を更新した。コード・アセットの変更はなし。未コミット | 未コミット |
 | 2026/11/13 | 開発用 `13600K_4070Ti` | 段 0 の 2 ファイル(`SingletonMonoBehaviour.cs`、`AppLog.cs`)を、仕様を決めずに書き直した(コンパイルは通った)が、「勝手に行わず一つずつ確認や仕様を決めながら進めたい」との指示で、未コミットの変更(コードと docs の 5 ファイル)をすべて `7d93c62` の状態へ復元した。コード・アセットは変更前のまま。3.6 は案に戻った。進め方を「2. 決定事項」に記録した。未コミット | 未コミット |
 | 2026/11/13 | 開発用 `13600K_4070Ti` | 設計の未決 7 件を案どおりに決めた(「2. 決定事項」)。`Temp_RebuildDesign.md` の 6 章・状態・各行を更新した。G1 の目標値は、1 周目の最大 VRAM 約 9.5 GB から総量の 90%(仮)までの約 4,950 MB を 150 プレイで割った約 33 MB/周以下(`推定`)。未決は 2 件(他メンバーの担当者、範囲の端・ポートフォリオ)。コード・アセットの変更はなし | 未コミット |
 | 2026/11/13 | 開発用 `13600K_4070Ti` | `Temp_RebuildDesign.md` の下書きを作成した(目標、カメラ構成、遷移・State、画面出力、突入演出の廃止、名前と API の方針、計測との関係、移行計画、リスク、未決)。作成の途中で、**DLSS が動くのは動的解像度が有効な `Opening`・`Menu`・`Map` の 3 台だけ**(`Load`・`Splash`・`Result` は無効。`コード`)と分かり、`PerfFindings.md` の 2026/11/13 の追記の「1 周に約 16〜18 回の作成」を直した(約 6〜8 回、`推定`)。常時オンにすると `Load`・`Splash`・`Result` も DLSS を通るので、見た目と負荷を段 1 で確認する(設計の C-3)。`CLAUDE.md` の参照も更新した。コード・アセットの変更はなし | 未コミット |

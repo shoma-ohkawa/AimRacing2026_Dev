@@ -6,7 +6,7 @@
 一時的なメモ。再構築・再作成が終わったら、`Temp_RebuildProgress.md` などとあわせて削除する。`CLAUDE.md` の docs の表には載せていない。
 
 - 確認: `実測`(数値で確認した)、`コード`(ソースを読んだ)、`文書`(既存の docs の記録)、`推定`、`未確認`。
-- **状態: 6 章の 7 件を決定した(2026/11/13)。** 決定済みの前提(下の「1」)の上に、設計を書いた。未決は 2 件(他メンバーの担当者、範囲の端・ポートフォリオ)。3 章の「案」(F-2〜F-7、C-8、3.6、3.7)は、案のまま。3.6 を確認してから、段 0 に進む。
+- **状態: 6 章の 7 件を決定した(2026/11/13)。3.6 の名前の維持 3 点を決定した(2026/11/14)。** 決定済みの前提(下の「1」)の上に、設計を書いた。未決は 2 件(他メンバーの担当者、範囲の端・ポートフォリオ)。3 章の「案」(F-2〜F-7、C-8、3.7)と、3.6 の他の行(役割が変わるもの)は、案のまま。`SingletonMonoBehaviour` の仕様 4 点を決めた(2026/11/14)。段 0 は、1 ファイルずつ仕様を決めてから変える。
 - 根拠の計測は、`PerfFindings.md`(2026/11/13 の追記を含む)と `CurrentStateAnalysis.md`。
 
 ## 1. 前提(決定済み。変えない)
@@ -142,6 +142,102 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | メンバ名 | `m_` / `m_p` / `m_b` / `k_`、引数は `_` 始まり、ヘッダ、波括弧の改行は `CLAUDE.md` と既存の自作ファイルのとおり | 規約 |
 | 条件コンパイル | `AppLog` を作るときに決める(`DEVELOPMENT_BUILD` は 6.6 で非推奨) | `Temp_RebuildProgress.md` の「3」 |
 
+#### 3.6 の確認と決定(2026/11/14)
+
+現行コード(`316db9f`。コードの変更なし)で、外から使われている名前を数えた(`コード`)。
+
+| 名前 | 使っている、自作の外のファイル |
+|---|---|
+| `GameFlowRunner` の `Instance`・`AdvanceToNext`・`EmergencyReset`・`CurrentId`・`OnStateFadeInComplete` | 7 本: `DebugKey`、`GameManager`、`AimRacingResultFlowController`、`AimRacingNameEntryController`、`TrackDriveRuntime`、`TrackDriveSession`、`MenuInputValidation`。`Register`・`Unregister`・`Bootstrap` は、外から使われていない |
+| `GameStateId` | 8 本: 上の 7 本のうち `AimRacingNameEntryController` を除く 6 本と、`AmbientSound`、`AimRacingRankingBridge`。`GameManager.CurrentGameState` が `GameFlowRunner.Instance.CurrentId` を返す(`Instance` が `null` なら例外) |
+| `AutoDemoDriver` | `DebugKey` だけ(`Start`・`StartLoop`・`CancelLoop`・`IsLooping`・`Tick`) |
+| `SingletonMonoBehaviour` | 継承する自作の外のクラス 4 つ: `DebugDevice`、`GameManager`、`HandleManager`、`SoundManager` |
+| `AppLog` | 約 35 本(`Temp_RebuildSnapshot.md` の「4」の値。コメントだけの行を除く。今回は再数えていない) |
+
+案に載っていなかった依存(`コード`):
+
+| 依存 | 内容 |
+|---|---|
+| `TrackDriveSession` → `MenuState` | `MenuState` の private 変数 `m_isEntryTransmissionActive` を、リフレクションで読む(`TrackDriveSession.cs` の 318〜325 行)。見つからなければ `false` を返し、Menu の自動入力の最初の手順が進まない(同 303 行。エラーも警告も出ない)。自動周回(`AutoDemoDriver` 経由)の計測が止まる |
+| `MenuInputValidation`(Editor) | `OpeningState`・`MenuState`・`GameStateBindingBase` の型と、`MenuState` の `m_selectionReady`(現行にない)・`m_isSelected`・`m_isConfirming`・`m_triger` をリフレクションで読む。`m_selectionReady` で、すでに壊れている(`GameStates.md`)。`m_isSelected`・`m_isConfirming`・`m_triger` の扱いは、`MenuState` の仕様を決めるときに決める |
+| `AimRacingPlayModeGuard`(Editor) | `IntroState`・`RacingState` の型を使う |
+| シーンの `PlayerInput` | メソッド名を文字列で保存している。`MenuState` の `OnBrakePedal`・`OnBrakeTriger`・`OnPedal`・`OnSelect`(2 アクション)・`OnTriger`、`OpeningState` の `OnPedal`・`OnTriger`(`Temp_RebuildSnapshot.md` の「3」)。名前が食い違っても、エラーが出ずに入力が届かない |
+
+決定(あなたの回答。「6」にも記録):
+
+| 項目 | 決定 |
+|---|---|
+| 外から呼ばれる名前と型 | **維持する。** `GameFlowRunner` の 5 つ(`Instance`・`AdvanceToNext`・`EmergencyReset`・`CurrentId`・`OnStateFadeInComplete`)、`GameStateId`、`AutoDemoDriver`、`SingletonMonoBehaviour`、`AppLog`。挙動だけ直す。外部ファイルの変更は 0 本 |
+| State のクラス名 | **維持する。** `LoadState`・`SplashState`・`OpeningState`・`MenuState`・`IntroState`・`RacingState`・`ResultState`、`GameStateBindingBase`、`MenuState.m_isEntryTransmissionActive`。外部 3 ファイル(`TrackDriveSession`、`MenuInputValidation`、`AimRacingPlayModeGuard`)を直さない。`MenuInputValidation` の `m_selectionReady` は、別件として直す |
+| `PlayerInput` から呼ぶメソッド名 | **維持する。** `OnTriger` の綴りも含める。Input Action 名(`AccelTriger` など)と綴りがそろう |
+
+- 「全面刷新(ファイル名・クラス名も変える)」の決定(`Temp_RebuildProgress.md` の「2」)に対して、上の 3 つは、**名前を変えない例外**。ファイルの中身と構成は作り直す。ファイルを作り直すと `.meta` の GUID が変わるので、シーンの参照は張り直す(控え)。
+- 3.6 の次の行は、案のまま: 役割が変わるもの(`CameraRig`・`StateCameraProfile` の新設、`MultiScreenSourceCamera` の廃止)。`static` の接頭辞は、2026/11/14 に決めた(下の「`SingletonMonoBehaviour` の仕様」)。条件コンパイルは、`AppLog` の仕様を決めるときに決める。
+
+#### 3.6 常駐・シングルトンの置き場(2026/11/14)
+
+決定(あなたの回答): **`Manager.unity`、`SingletonMonoBehaviour`、`DontDestroyOnLoad` の 3 つは、すべて使い続ける。それぞれに適したオブジェクトを置くように、調整する。** 2 つ・1 つへの集約はしない。
+
+3 つは、担当する性質が別(`コード`)。
+
+| 仕組み | 担当 | 寿命を決めるもの |
+|---|---|---|
+| `Manager.unity` | 常駐させる置き場 | シーンの読み込み状態(遷移では Manager 以外を差分でロード/アンロードし、緊急リセットも Manager 以外を破棄する) |
+| `SingletonMonoBehaviour` | 一意性(重複は `Destroy(this)`)と、`Instance` での取得。常駐も生成もしない | 置かれたシーン |
+| `DontDestroyOnLoad` | シーンに属さないオブジェクトを、シーンの切り替えで破棄させない | 呼ばれたオブジェクト自身 |
+
+置くものの基準(案。調整の仕方は、あなたが決める):
+
+| 仕組み | 置くもの |
+|---|---|
+| `Manager.unity` | ゲームの進行と同じ寿命で、Inspector の値をシーンに持ち、Hierarchy で見えるべきもの。新設の `CameraRig`・常駐の Loading 画面(P-1)もここ |
+| `SingletonMonoBehaviour` | 1 つだけで、他から `Instance` で取りたいクラス。寿命は、置いたシーンで決まる |
+| `DontDestroyOnLoad` | Manager より先に、または Manager と無関係に存在すべきもの。実行時に作るもの(起動引数、`BeforeSceneLoad`) |
+
+現状の置き場(`コード`。シーンは、スクリプトの GUID で検索した):
+
+| クラス | 置き場 | 基準との関係 |
+|---|---|---|
+| `GameFlowRunner`、`TransitionFadeController`、`TitleLogoOverlay`、`MultiScreenOutput`(自作) | `Manager.unity` | 合う。`DontDestroyOnLoad` は使わない |
+| `GameManager`(他メンバー) | `Manager.unity` | 合う |
+| `SoundManager`、`TcpServer`(他メンバー) | `Manager.unity`。かつ、`DontDestroyOnLoad(gameObject)` も呼ぶ(`SoundManager.cs` 166 行、`TCPserver.cs` 148 行) | 常駐が二重。`TcpServer` は、基底を使わない独自のシングルトン |
+| `HandleManager`(他メンバー) | `Map.unity` だけ | シングルトンだが、`Instance` は Map の間しか取れない |
+| `DebugDevice`(他メンバー) | どのシーン・Prefab にも置かれていない | 未配置(基底を継承したまま) |
+| `AimRacingRankingBridge`(他メンバー) | シーンになく、`BeforeSceneLoad` で作って `DontDestroyOnLoad` | 合う(基底は使わず、独自のシングルトン)。`DontDestroyOnLoad` を、作成時(57 行)と `Awake`(70 行)で 2 回呼ぶ |
+| `PerfCsvRecorder`、`PerfAutoLapRunner`、`InputProbe` | `BeforeSceneLoad` で作って `DontDestroyOnLoad` | 合う |
+
+- 他メンバーのファイル(`SoundManager`、`TcpServer`、`HandleManager`、`DebugDevice`、`AimRacingRankingBridge`)の調整は、直す箇所を示して、担当者へ確認してから(既定。`Temp_RebuildProgress.md` の「3」)。担当者の確認は未決(「6」)。
+- 自作の新設(`CameraRig`、Loading 画面)は、設計どおり `Manager.unity` に置く。
+- **`Manager`・`OnDestroy`・シングルトンの配置オブジェクトの整理は、再構築・再作成が終わったあとに、あなたが行う(2026/11/14)。** 上の「現状の置き場」の調整は、この整理で行う。再構築・再作成の間は、設計で決めた変更(新設の 2 つを `Manager` に置く、`MenuState` の購読を `OnDestroy` でも解除、`GameFlowRunner` の `Awake` の追加)以外では、既存の配置と `OnDestroy` を動かさない(案)。
+
+#### 3.6 `SingletonMonoBehaviour` の仕様(2026/11/14)
+
+4 点とも、あなたの回答(推奨を採用)。
+
+| 項目 | 決定 | 実装での扱い |
+|---|---|---|
+| ① `HasInstance` | 足す | `public static bool HasInstance`。未配置でもエラーを出さず、破棄済みも `false`。自作の存在確認(約 17 箇所)は、各ファイルを作り直すときに `HasInstance` へ変える。他メンバーの約 15 箇所は変えない |
+| ② `Instance` の未配置エラー | 維持する | 型ごとに 1 回の `LogError`。挙動の変更なし。本物の配置漏れの合図として残す |
+| ③ 重複の扱い | 現行のまま | 基底は `Destroy(this)` だけ(変更なし)。`GameFlowRunner` に `Awake` と `Instance != this` の確認を足す(段 2) |
+| ④ `static` の接頭辞 | `s_` を踏襲し、bool は `s_b` | 可変の `static` は `s_`(bool は `s_b`)、定数と `static readonly` は `k_`。`CLAUDE.md` の表への追記は、あなたが決める |
+
+- 根拠(`実測`): リリースの `Player.log`(展示用 PC。`PerfRecords` の 26 本)に、`MultiScreenOutput` の未配置エラーが全 26 本(起動の 40〜42 行目付近。起動順)、`GameFlowRunner` の未配置エラーが 11 本(アプリ終了の直前。`GameStateBindingBase.OnDestroy` の `Instance?.Unregister`)。どちらも配置漏れではなく、正常な起動・終了での誤報。他の 2 台(`5600X_3060Ti`・`13600K_4070Ti`)は数えていない。
+- 未確認: ③ で、重複側の `GameManager.Start` が走り、Logitech SDK の初期化が 2 回行われる可能性。重複は、Manager を 2 回置いた編集ミスでだけ起きる。
+- 変えないもの: `Instance`・`Awake`・`CheckInstance` の名前と署名、`Destroy(this)`(コンポーネントだけ破棄)、`DontDestroyOnLoad` を使わないこと、型制約 `where T : MonoBehaviour`。
+
+#### 3.6 `AppLog` の仕様(2026/11/15)
+
+4 点とも、あなたの回答(推奨を採用)。
+
+| 項目 | 決定 | 実装での扱い |
+|---|---|---|
+| ① `Log` の条件記号 | `UNITY_EDITOR` + `UNITY_INCLUDE_INSTRUMENTATION` | `DEVELOPMENT_BUILD` の後継(Unity 6.6 移行ガイド。`文書`)。Editor では常に定義される(`実測`)。Development Build では「当面」定義される(`文書`。変わりうる。未確認)。リリースは Managed Code Variant が Release(既定)なら定義なしで、呼び出しごと消える。確実に出したいときは、Managed Code Variant を Instrumented にする(あなたの設定) |
+| ② 記号の置き場 | `AppLog` に `k_` の定数 | `k_ConditionEditor`・`k_ConditionInstrumentation`。`MultiScreenOutput.LogUnityDisplayLayout` と `WindowsMonitorInfo.LogAll` の `[Conditional]` も、段 1 で作り直すときに同じ定数へ変える(それまでは `DEVELOPMENT_BUILD` のまま。警告 UAC0009 が残る) |
+| ③ `Perf*`・`AutoDemoDriver` の素の `Debug.*` | 素のまま | リリースの `Player.log` に出すのが目的の別系統(`lap_report.py --log` が読む)。「本体は `AppLog`」の規則の例外として docs に書く。各ファイルの再作成時に、あらためて確認する |
+| ④ 足さないもの | 足さない | `LogException`・`LogFormat`・「一度だけ出す」・`[nameof(クラス)]` の自動付与 |
+
+- 変えないもの: 名前・6 つの署名・引数名、`Log` がリリースで消えること、`LogWarning`・`LogError` がリリースでも出ること(2026/10/20 の決定)。
+
 ### 3.7 計測との関係
 
 - 形式は維持する(前提)。`PerfAutoLapRunner` の DLSS の条件は、カメラ構成で意味が変わる。
@@ -198,7 +294,19 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | C-5(曲間の Splash 挿入) | `StateCameraProfile` のカリングで切り替える | 決定 |
 | P-1(Loading 画面の常駐化) | 採用(軽量化)。効果は、全段のあとの計測で確認する | 決定 |
 | F-1(緊急リセットの購読の残り) | `MenuState` の購読を `OnDestroy` でも解除する(`Exit()` は呼ばない。副作用が小さい) | 決定 |
+| 3.6: 外から呼ばれる名前と型(`GameFlowRunner` の 5 つ、`GameStateId`、`AutoDemoDriver`、`SingletonMonoBehaviour`、`AppLog`)(2026/11/14) | 維持する | 決定 |
+| 3.6: State のクラス名、`GameStateBindingBase`、`MenuState.m_isEntryTransmissionActive`(2026/11/14) | 維持する(`TrackDriveSession` が private 変数をリフレクションで読むため) | 決定 |
+| 3.6: `PlayerInput` から呼ぶメソッド名(`OnPedal`・`OnTriger` ほか 8 件)(2026/11/14) | 維持する(`OnTriger` の綴りも) | 決定 |
+| 常駐・シングルトンの仕組み: `Manager.unity`・`SingletonMonoBehaviour`・`DontDestroyOnLoad`(2026/11/14) | 3 つとも使い続ける。それぞれに適したオブジェクトを置くよう調整する(置く基準と現状は、3.6 の「常駐・シングルトンの置き場」。基準は案) | 決定 |
+| 3.6: `SingletonMonoBehaviour` の `HasInstance`(2026/11/14) | 足す | 決定 |
+| 3.6: `Instance` の未配置エラー(2026/11/14) | 維持する | 決定 |
+| 3.6: シングルトンの重複の扱い(2026/11/14) | 現行のまま(`Destroy(this)`。`GameFlowRunner` に `Awake` と `Instance != this` を足す) | 決定 |
+| 3.6: `static` の接頭辞(2026/11/14) | `s_`(bool は `s_b`)、定数と `static readonly` は `k_` | 決定 |
+| 3.6: `AppLog` の `Log` の条件記号(2026/11/15) | `UNITY_EDITOR` + `UNITY_INCLUDE_INSTRUMENTATION` | 決定 |
+| 3.6: 条件記号の置き場(2026/11/15) | `AppLog` の `k_` の定数(2 ファイルは段 1 で追随) | 決定 |
+| 3.6: `Perf*`・`AutoDemoDriver` の素の `Debug.*`(2026/11/15) | 素のまま(規則の例外。再作成時にあらためて確認) | 決定 |
+| 3.6: `AppLog` に足さないもの(2026/11/15) | `LogException`・`LogFormat`・一度だけ出す・自動プレフィックスは足さない | 決定 |
 | 他メンバーの担当者への確認(誰が、誰に) | 案がなかったので、未決のまま。段 1・2 の前に決める(R-6) | 未決 |
 | 範囲の端(`.cs` 以外)、ポートフォリオの残り | 案がなかったので、未決のまま(`Temp_RebuildProgress.md` の「そのほかの未決」) | 未決 |
 
-- 3 章の「案」(F-2〜F-7、C-8、3.6 の名前と API の方針、3.7 の計測の条件)は、この回答の対象に入っていない。**案のまま**で、該当する段の着手前に確認する。3.6 は、段 0 の前に確認する。
+- 3 章の「案」(F-2〜F-7、C-8、3.7 の計測の条件)は、この回答の対象に入っていない。**案のまま**で、該当する段の着手前に確認する。3.6 は、名前の維持 3 点を 2026/11/14 に決めた(上の 3 行)。他の行は案のまま。

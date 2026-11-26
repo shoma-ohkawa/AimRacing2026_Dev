@@ -3,7 +3,7 @@
 @brief   Debug.Logのラッパー。Logはリリースビルドで呼び出しごと除去し、LogWarning/LogErrorはリリースでも出力する
 @author  24CU0110 大川翔生
 @date    作成日   : 2026/09/03
-         最終更新日 : 2026/10/20
+         最終更新日 : 2026/11/15
 ━━━━━━━━━*/
 
 using UnityEngine;
@@ -16,11 +16,22 @@ using UnityEngine;
 public static class AppLog
 {
     /// <summary>
+    /// Logを残す条件(Unity Editor)。[Conditional]に使います。
+    /// </summary>
+    public const string k_ConditionEditor = "UNITY_EDITOR";
+
+    /// <summary>
+    /// Logを残す条件(診断ログ用の記号。DEVELOPMENT_BUILDの後継)。[Conditional]に使います。
+    /// Managed Code VariantがRelease(既定)のリリースビルドでは定義されず、呼び出しごと除去されます。
+    /// </summary>
+    public const string k_ConditionInstrumentation = "UNITY_INCLUDE_INSTRUMENTATION";
+
+    /// <summary>
     /// 通常ログを出力します。リリースビルドでは呼び出しごと除去されます。
     /// </summary>
     /// <param name="_message">出力するメッセージ</param>
-    [System.Diagnostics.Conditional("UNITY_EDITOR")]
-    [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional(k_ConditionEditor)]
+    [System.Diagnostics.Conditional(k_ConditionInstrumentation)]
     public static void Log(object _message)
     {
         Debug.Log(_message);
@@ -31,8 +42,8 @@ public static class AppLog
     /// </summary>
     /// <param name="_message">出力するメッセージ</param>
     /// <param name="_context">Consoleクリック時にハイライトする対象オブジェクト</param>
-    [System.Diagnostics.Conditional("UNITY_EDITOR")]
-    [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+    [System.Diagnostics.Conditional(k_ConditionEditor)]
+    [System.Diagnostics.Conditional(k_ConditionInstrumentation)]
     public static void Log(object _message, Object _context)
     {
         Debug.Log(_message, _context);
