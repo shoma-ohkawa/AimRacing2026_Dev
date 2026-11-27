@@ -42,6 +42,16 @@
 | 2026/11/14 | **`SingletonMonoBehaviour` の仕様 4 点: ① `HasInstance` を足す ② `Instance` の未配置エラーは維持する ③ 重複は現行のまま(`Destroy(this)`。`GameFlowRunner` に `Awake` と `Instance != this` を足す) ④ `static` は `s_`(bool は `s_b`)、定数と `static readonly` は `k_`。** 根拠は、リリースの `Player.log` の未配置エラー(起動の `MultiScreenOutput` が 26 本、終了直前の `GameFlowRunner` が 11 本。どちらも誤報)。詳細は `Temp_RebuildDesign.md` の 3.6 | あなたの回答(「4点とも推奨」) |
 | 2026/11/14 | **`Manager`(`Manager.unity`)、`OnDestroy`、シングルトンの配置オブジェクトの整理は、再構築・再作成が終わったあとに、あなたが行う。** 上の「3 つとも使い続け、適したオブジェクトを置く」調整は、この整理のこと。再構築・再作成の間は、既存の配置と `OnDestroy` を、設計で決めた変更(新設の `CameraRig`・Loading 画面を `Manager` に置く、`MenuState` の購読を `OnDestroy` でも解除、`GameFlowRunner` の `Awake` の追加)以外では動かさない(私の進め方。案) | あなたの指示(「再構成、再作成が終わったらManager,OnDestroy,シングルトンの配置オブジェクトの整理を行うので把握しておいてください」) |
 | 2026/11/15 | **`AppLog` の仕様 4 点: ① `Log` の条件は `UNITY_EDITOR` + `UNITY_INCLUDE_INSTRUMENTATION`(`DEVELOPMENT_BUILD` の後継) ② 記号は `AppLog` の `k_` の定数にする(`MultiScreenOutput`・`WindowsMonitorInfo` の `[Conditional]` は、段 1 で追随) ③ `Perf*`・`AutoDemoDriver` の素の `Debug.*` は、素のまま(規則の例外) ④ `LogException`・`LogFormat`・一度だけ出す・自動プレフィックスは足さない。** 名前・署名、`Log` がリリースで消えること、`LogWarning`・`LogError` がリリースでも出ることは変えない。詳細は `Temp_RebuildDesign.md` の 3.6 | あなたの回答(「4点とも推奨」) |
+| 2026/11/27 | **描画パイプラインは、HDRP のまま再構築を進める。** URP の試験(`AimRacing2026_URPTest`。`Dev` の `b8f808b` の複製)は、再構築の前提にしない。理由は、設計と計測の記録が HDRP の DLSS を前提にしていること。URP の試験は、FPS・VRAM が未測定で、Volumetric Fog・雲・物理ベースの空がない(`文書`: 試験側の `docs/UrpMigrationTest.md`) | あなたの回答(「HDRP で進める」。推奨を採用) |
+| 2026/11/27 | **次の展示の予定はない。** 展示の日を基にした期限は置かない。範囲は、2026/11/12 の決定(自作スクリプト全体)から変えていない。展示を根拠にしていた項目(解像度と計測の基準の PC、優先順位、目標 G1・G2)の扱いは未決で、この行では変えない | あなたの回答(「展示の予定はない」) |
+| 2026/11/27 | **目標 G1(周回の増加)・G2(走行中の FPS)は見直す。** 新しい基準は未決。2026/11/13 の G1 の決定(約 33 MB/周以下)は、展示の運用条件からの換算なので、新しい基準を決めたら置き換える | あなたの回答(「見直す」) |
+| 2026/11/27 | **G2: FPS は、最低 60、最高 144 とする。G1(周回の増加量)は、後で決める。** どちらも、現実的に可能な数値は、後で決める。2026/11/13 の G1 の値(約 33 MB/周以下)と、走行中 50 FPS 以上の下限は、目標として使わない | あなたの指示(「周の増加量は後々決定」「FPSは最低60FPS 最高144FPSとします」「現実的に可能な数値はどちらも後々に決定予定」) |
+| 2026/11/27 | **フレームレートの制限は足さない。** 「最高 144」は、144 に制限する意味ではない(現行は `vSyncCount` 0、`targetFrameRate` の指定なし。`コード`) | あなたの回答(「制限はしない」) |
+| 2026/11/27 | **カメラの変更の直後に、周回計測を行う。** 2026/11/12 の「計測は全段のあとにまとめて」に、この 1 回を足す(全段のあとの計測は変えない)。試作での切り分けは取らない(2026/11/13 の決定のまま)。測る PC、効かなかった場合の戻り先、変更の範囲(段の区切り)は未決 | あなたの回答(「変更の直後に測る」) |
+| 2026/11/27 | **カメラの変更の前後は、展示用 PC(`Ultra9_5060Ti`。Core Ultra 9 285K / RTX 5060 Ti)で測る。** 変更前の基準は、同じ PC で、カメラの変更に着手する前のコード(`b8f808b`)から取り直す(案。ビルドが変わるため)。解像度は未決 | あなたの回答(「展示用 PC で測る」) |
+| 2026/11/27 | **計測の解像度は、2560×1440 × 3(描画 7680×1440)。** | あなたの回答(「2560×1440 × 3」。推奨を採用) |
+| 2026/11/27 | **段 1 を「カメラの変更一式」に組み直す。** 範囲は、カメラの常駐化に要る新設、`MultiScreenOutput`・`MultiScreenSourceCamera`、`GameFlowRunner`・`OpeningState`・`ResultState` のカメラの部分、`Opening`・`Menu`・`Map` の Timeline の再バインド、`Manager` と 6 シーン、他メンバーのファイル(`SwitchingCamera` ほか)。終えた直後に周回計測する。`GameFlowRunner`・`OpeningState`・`ResultState` の全体の作り直しは、元の段で行う。`WindowsMonitorInfo`・`MultiScreenTargetSelector` の作り直しは、計測の後に回す。**各対象の仕様(新設の名前、`MultiScreenSourceCamera` の廃止など)は案のままで、1 つずつ決める** | あなたの回答(「組み直す」。推奨を採用) |
+| 2026/11/27 | **作り直しの方式は、全面刷新のまま**(2026/11/12 の決定を変えない。`.meta` も新しくし、シーンの参照は張り直し、Inspector の値は取り直す)。`.meta` を残す案は採らない。2026/11/14 の名前の維持も変えない | あなたの回答(「全面刷新のまま」) |
 
 根拠(計測と分析)は、`PerfFindings.md` の 2026/11/12 の追記と、`CurrentStateAnalysis.md`。
 
@@ -53,7 +63,7 @@
 |---|---|
 | 方式 | 全面刷新。ファイル名・クラス名・構成も変える。`.meta` の GUID も変わるので、シーン・Prefab の参照は張り直す |
 | 内容 | API も変える。他メンバーのファイルを直すときは、直す箇所を示して、担当者へ確認してから |
-| 確認 | 各段で、① コンパイル(私が Unity 付属の Roslyn で確認) ② Missing Script 0 ③ Editor での通し再生(あなたが確認)。実機ビルドと計測は、全段のあとにまとめて |
+| 確認 | 各段で、① コンパイル(私が Unity 付属の Roslyn で確認) ② Missing Script 0 ③ Editor での通し再生(あなたが確認)。実機ビルドと計測は、全段のあとにまとめて(カメラの変更の直後に、周回計測を 1 回足す。2026/11/27) |
 | 書式 | 既存の自作ファイルに合わせる(波括弧は改行、Allman、スペース 4)。`CLAUDE.md` の例(波括弧を 1 段下げ、タブ)とは違うが、「波括弧を改行する」の文言は満たす。命名・ヘッダ・コメントは `CLAUDE.md` どおり |
 | 計測の形式 | 維持する。`perf_*.csv` の列(`schema` 2)、`transitions.csv` のステップ名、`state` 列の番号と State の対応(Splash 0、Opening 1、Menu 2、Intro 4、Racing 5、Result 6、Load 7)。`GameStateId` の値を変えるなら、計測の側で変換する。`lap_report.py`・`server.py`・`viewer.html` は、そのまま使う |
 
@@ -85,6 +95,8 @@
 
 **フェーズ 0(設計)。検討中だった 2 件(カメラ構成、遷移の骨格)は、2026/11/13 に決めた(どちらも (1)。「2. 決定事項」)。`Temp_RebuildDesign.md` を同日に作成し、その「6」の 7 件を決めた。3.6(名前と API の方針)のうち、名前の維持 3 点と、3 つの仕組みを使い続けること、`SingletonMonoBehaviour` の仕様 4 点を 2026/11/14 に決めた(「2. 決定事項」)。`AppLog` の仕様 4 点も、2026/11/15 に決めた。段 0 の 2 ファイル(`SingletonMonoBehaviour.cs`、`AppLog.cs`)は書き直した(「5. 進捗表」は作業中。Editor での確認が残る)。次は段 1(カメラ)。** フェーズ 1(控え)は、2026/11/12 に作成した(`Temp_RebuildSnapshot.md`)。優先順位は、2026/11/13 に決めた(「2. 決定事項」)。コードの変更は、`SingletonMonoBehaviour.cs` と `AppLog.cs` だけ(2026/11/26 にコミット)。アセットの変更は、まだない。
 
+2026/11/27: 段 1 に入る前に、問題点をコードとシーンで照合し(「6. 作業ログ」)、方針を 1 つずつ確定している。① 描画パイプラインは HDRP のままと決めた。② 次の展示の予定はない(範囲は自作全体のまま)。展示を根拠にしていた目標(G1・G2)は見直し、G2 は FPS の最低 60・最高 144、G1 は後で決めると決めた(実現可能な値も後で決める)。フレームレートの制限は足さない。③ カメラの変更の直後に、展示用 PC(2560×1440 × 3)で周回計測を行う(戻り先は未決)。④ 段 1 を「カメラの変更一式」に組み直した。⑤ 作り直しの方式は全面刷新のまま。**方針(①〜⑤)は確定。次は、段 1 の仕様を 1 件ずつ決める。** 照合で分かった依存(`Temp_RebuildDesign.md` の「7」)の対応と、他メンバーの担当者への確認を含む。未決: 計測で効かなかった場合の戻り先、G1 の値、現実的に可能な FPS の値。変更前の基準の計測は、未実施。
+
 検討していたこと(2026/11/13 に、どちらも (1) で決定。選択肢と材料の記録):
 
 | 項目 | 選択肢 | 材料 |
@@ -107,13 +119,13 @@
 1. カメラ構成(優先順位 ①)は、(1) で決めた。A-4 の調査(優先順位 ②)は終えた(原因は未特定)。切り分けの実験(`PerfFindings.md` の追記の E1・E3)は取らない。
 2. 遷移の骨格は、(1) で決めた。突入演出は「一度廃止」と決めた。
 3. `Temp_RebuildDesign.md` の 3.6 の名前の維持 3 点と、`SingletonMonoBehaviour` の仕様 4 点(2026/11/14)と、`AppLog` の仕様 4 点(2026/11/15)は、決めた。段 0 の 2 ファイルは書き直した(あなたの Editor での確認が残る)。**次は段 1(カメラ)**(「2. 決定事項」の進め方。自動では進まない)。3.6 の他の行(役割が変わるもの)、未決の 2 件(他メンバーの担当者への確認、範囲の端・ポートフォリオ)、3 章の他の案(F-2〜F-7、C-8、3.7)は、該当する段の着手前に確認する。
-4. 「計測は全段のあと」の決定のままだと、カメラ構成の効果が分かるのが最後になる。カメラに関わる段(段 1 とシーン)だけ先に作って周回計測するかは、未決(決定を変える場合は「2. 決定事項」に行を足す)。
+4. カメラの変更の直後に周回計測を行うと、2026/11/27 に決めた(「2. 決定事項」)。測るのは展示用 PC(2560×1440 × 3)。変更の範囲は、段 1(カメラの変更一式)。
 
 そのほかの未決:
 
 | 項目 | 内容 |
 |---|---|
-| Opening・Menu の FPS の下限 | カメラ構成が (3) のとき、1440p で Opening が 43.8、Menu が 65.7 FPS になる。走行中の下限 50 は決まっているが、この 2 つは未決。**常時オン((1))では DLSS が残るので決めない。(3) 相当へ戻す場合に決める(2026/11/13)** |
+| Opening・Menu の FPS の下限 | カメラ構成が (3) のとき、1440p で Opening が 43.8、Menu が 65.7 FPS になる。走行中の下限 50 は決まっているが、この 2 つは未決。**常時オン((1))では DLSS が残るので決めない。(3) 相当へ戻す場合に決める(2026/11/13)。2026/11/27 に、FPS の目標を最低 60・最高 144 に変えた(現実的に可能な値は後で決める。「2. 決定事項」)** |
 | 他メンバー作成のファイル | 置き換える前に、担当者へ確認する(誰が、誰に聞くか) |
 | 範囲の端 | `.cs` 以外(`Tools/PerfViewer/`、`Tools/Portfolio/`)を含めるか。ヘッダのない自作ファイルがあるか(未確認) |
 | 突入演出の既定 | **決定済み(2026/11/13): 一度廃止**(「2. 決定事項」)。`Map.unity` は `BlurFocus`(4)、コードの既定は `LaunchCombo` だった。廃止の影響範囲(`RacingState`、`Map.unity`、`GameStates.md`)は、段 3・段 4 で直す |
@@ -133,27 +145,27 @@
 | 段 | ファイル | 区分 | 状態 | 更新(日付・PC) | メモ |
 |---|---|---|---|---|---|
 | 0 | `Utility/SingletonMonoBehaviour.cs` | 再作成 | 作業中 | 2026/11/14 `5600X_3060Ti` | 仕様 4 点は決定済み。`HasInstance` を足した。コンパイルの確認、Editor での通し再生が残る |
-| 0 | `Utility/AppLog.cs` | 再作成 | 作業中 | 2026/11/15 `5600X_3060Ti` | 仕様 4 点は決定済み(3.6)。条件記号を `UNITY_INCLUDE_INSTRUMENTATION` に変え、`k_` の定数を足した。Roslyn でコンパイルと呼び出しの除去を確認済み。Editor での確認(UAC0009 が `AppLog` から消えたか)、Development Build での出力が残る。`MultiScreenOutput`・`WindowsMonitorInfo` の `[Conditional]` は段 1 |
-| 1 | `Camera/MultiScreenOutput.cs` | 再構築 | 未着手 | | |
-| 1 | `Camera/MultiScreenSourceCamera.cs` | 再構築 | 未着手 | | |
-| 1 | `Camera/WindowsMonitorInfo.cs` | 再作成 | 未着手 | | |
-| 1 | `Camera/MultiScreenTargetSelector.cs` | 再作成 | 未着手 | | |
+| 0 | `Utility/AppLog.cs` | 再作成 | 作業中 | 2026/11/15 `5600X_3060Ti` | 仕様 4 点は決定済み(3.6)。条件記号を `UNITY_INCLUDE_INSTRUMENTATION` に変え、`k_` の定数を足した。Roslyn でコンパイルと呼び出しの除去を確認済み。Editor での確認(UAC0009 が `AppLog` から消えたか)、Development Build での出力が残る。`MultiScreenOutput` の `[Conditional]` は段 1、`WindowsMonitorInfo` は作り直すとき(計測の後) |
+| 1 | `Camera/MultiScreenOutput.cs` | 再構築 | 未着手 | | カメラの変更一式(直後に周回計測。2026/11/27) |
+| 1 | `Camera/MultiScreenSourceCamera.cs` | 再構築 | 未着手 | | 同上。廃止は案 |
+| 1 | `Camera/WindowsMonitorInfo.cs` | 再作成 | 未着手 | | 計測の後に回す(2026/11/27) |
+| 1 | `Camera/MultiScreenTargetSelector.cs` | 再作成 | 未着手 | | 同上 |
 | 2 | `GameManager/Flow/GameStateId.cs` | 再作成 | 未着手 | | 計測の `state` 列の番号の対応は保つ |
 | 2 | `GameManager/Flow/IGameState.cs` | 再作成 | 未着手 | | |
 | 2 | `GameManager/Flow/GameSceneGroup.cs` | 再作成 | 未着手 | | |
 | 2 | `GameManager/Flow/GameFlowGraph.cs` | 再作成 | 未着手 | | |
 | 2 | `GameManager/Flow/GameStateBindingBase.cs` | 再作成 | 未着手 | | |
-| 2 | `GameManager/Flow/GameFlowRunner.cs` | 再構築 | 未着手 | | |
+| 2 | `GameManager/Flow/GameFlowRunner.cs` | 再構築 | 未着手 | | カメラの部分は段 1(2026/11/27) |
 | 2 | `GameManager/Flow/FlowTiming.cs` | 再作成 | 未着手 | | |
 | 2 | `GameManager/Flow/SessionCacheRefresher.cs` | 再作成 | 未着手 | | |
 | 2 | `GameManager/Flow/TransitionFadeController.cs` | 再作成 | 未着手 | | |
 | 3 | `GameManager/GameStates/LoadState.cs` | 再作成 | 未着手 | | |
 | 3 | `GameManager/GameStates/SplashState.cs` | 再作成 | 未着手 | | |
-| 3 | `GameManager/GameStates/OpeningState.cs` | 再構築 | 未着手 | | |
+| 3 | `GameManager/GameStates/OpeningState.cs` | 再構築 | 未着手 | | カメラの部分は段 1(2026/11/27) |
 | 3 | `GameManager/GameStates/MenuState.cs` | 再作成 | 未着手 | | |
 | 3 | `GameManager/GameStates/IntroState.cs` | 再作成 | 未着手 | | |
 | 3 | `GameManager/GameStates/RacingState.cs` | 再作成 | 未着手 | | |
-| 3 | `GameManager/GameStates/ResultState.cs` | 再構築 | 未着手 | | |
+| 3 | `GameManager/GameStates/ResultState.cs` | 再構築 | 未着手 | | カメラの部分は段 1(2026/11/27) |
 | 4 | `UI/Loading/LoadingScreenController.cs` | 再作成 | 未着手 | | |
 | 4 | `UI/Loading/TitleLogoOverlay.cs` | 再作成 | 未着手 | | |
 | 4 | `UI/TimeRemainingCountdown.cs` | 再作成 | 未着手 | | |
@@ -190,6 +202,10 @@
 
 | 日付 | PC | 内容 | コミット |
 |---|---|---|---|
+| 2026/11/27 | 開発用 `13600K_4070Ti` | 再構築の方針(①〜⑤)を確定し、「2. 決定事項」に記録した。照合で分かったことを `Temp_RebuildDesign.md` の「7」に追記した。目標の変更は `Perf.md` の PDCA にも追記した。コード・アセットの変更はなし | 未コミット |
+| 2026/11/27 | 開発用 `13600K_4070Ti` | 下の行の照合の訂正: `PerfAutoLapRunner` の変更は、`base` の周回計測には要らない(DLSS の引数がなければ、カメラに触れない。`コード`: `OnFlowBegin`、`ApplyToggles`)。要るのは、`maponly`・`unloadoff` など、シーンのカメラを止める条件を使うとき。方針の決定(検証の時期、PC、解像度ほか)は「2. 決定事項」に記録した | 未コミット |
+| 2026/11/27 | 開発用 `13600K_4070Ti` | 「展示の予定はない」との回答を「2. 決定事項」に記録した。展示を根拠にしていた項目(解像度と計測の基準の PC、優先順位、目標 G1・G2)の扱いは未決。コード・アセットの変更はなし | 未コミット |
+| 2026/11/27 | 開発用 `13600K_4070Ti` | 再構築の問題点を、現行コード(`b8f808b`)とシーンの YAML で照合した(`コード`。Editor では未確認)。設計になかった依存: ① `Opening`・`Menu`(`CinemaCamera.prefab`)・`Map` の Timeline が、各シーンのカメラの `CinemachineBrain` を参照する ② 6 シーン(`Load`・`Splash`・`Opening`・`Menu`・`Map`・`Result`)の `AudioListener` はカメラにあり、`Map` は FMOD の `StudioListener` もある ③ `Map` のカメラに `SwitchingCamera`・`SceneViewCamera`・`TransformLogData`・`DebugInputVehicles`(無効)が載っている ④ `Opening` のカメラに子が 9 個(LineRenderer の Prefab 7、`EdgeSpectrumBars` 2) ⑤ Brain の既定ブレンドが違う(`Menu` は EaseInOut 1.25 秒、`Opening`・`Map` は Cut)。段 1 は、`OpeningState`(`Camera.main` の無効化)・`ResultState`(表示用カメラの作成)・`PerfAutoLapRunner`(シーン名の DLSS の条件)も変えないと完結しない。カメラの設定は、独自のフレーム設定が全台で無効。描画パイプラインを HDRP のままと決めた(「2. 決定事項」)。コード・アセットの変更はなし | 未コミット |
 | 2026/11/26 | 開発用 `5600X_3060Ti` | 11/14〜11/15 の未コミットの変更(`SingletonMonoBehaviour.cs`、`AppLog.cs`、docs 4 本)を、コミットしてプッシュする。段 0 の 2 ファイルは、Unity Editor での確認が未なので「作業中」のまま。未追跡の `Readme.txt` と `Tools/Portfolio/PortfolioRepositoryTemplate.md` は含めない | この行を追加したコミット |
 | 2026/11/15 | 開発用 `5600X_3060Ti` | `AppLog` の仕様 4 点を決め(「2. 決定事項」)、`AppLog.cs` を変えた。変更は、`Log` の条件記号を `DEVELOPMENT_BUILD` から `UNITY_INCLUDE_INSTRUMENTATION` に変えたこと、記号の `k_` の定数 2 つの追加、ヘッダの最終更新日だけ。名前・署名・`LogWarning`・`LogError` は現行のまま。Unity 同梱の Roslyn で、`SingletonMonoBehaviour.cs` と一緒に、警告をエラー扱いにしてコンパイルが通ることを確認した。呼び出し側を別にコンパイルし、`Log` の呼び出しが、記号なしと `DEVELOPMENT_BUILD` だけでは除去され、`UNITY_EDITOR` と `UNITY_INCLUDE_INSTRUMENTATION` では残ることを確認した(`実測`)。`docs/CommonFoundation.md`・`Temp_RebuildDesign.md` の 3.6・6 章・`PerfFindings.md` の E-2 を更新した。未確認: Development Build で `Log` が出ること、UAC0009 が消えたこと(Unity Editor)。`MultiScreenOutput`・`WindowsMonitorInfo` の `[Conditional]` は未変更(段 1)。未コミット | 未コミット |
 | 2026/11/15 | 開発用 `5600X_3060Ti` | `AppLog` の調査: `[Conditional("DEVELOPMENT_BUILD")]` の置き換え先は `UNITY_INCLUDE_INSTRUMENTATION`(Unity 公式の 6.6 移行ガイド。`文書`)、素の `Debug.Log` を使う `Perf*`・`AutoDemoDriver` の 22 か所がリリースの `Player.log` に出る(`lap_report.py --log` が読む)ことを確認した(`コード`)。仕様の決定は、まだ。コード・アセットの変更はなし。未コミット | 未コミット |

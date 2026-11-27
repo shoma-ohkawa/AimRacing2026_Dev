@@ -39,6 +39,8 @@
 
 ### 段 1: カメラ構成・画面出力
 
+2026/11/27: 段 1 は「カメラの変更一式」に組み直した(直後に周回計測。`Temp_RebuildProgress.md` の「2」)。下の表のうち、`WindowsMonitorInfo`・`MultiScreenTargetSelector` は計測の後に回す。段 2・3 の `GameFlowRunner`・`OpeningState`・`ResultState` は、カメラの部分を段 1 で変える。
+
 | ファイル | 行 | 区分 | 備考 |
 |---|---|---|---|
 | `Camera/MultiScreenOutput.cs` | 556 | 再構築 | 出力元のカメラの持ち方が変わる。`SetSourceCamera` が古い出力先を外さない、起動順のエラーも解消する(S-6)。Editor では分割しない仕様を維持する |

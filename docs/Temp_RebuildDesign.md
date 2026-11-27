@@ -13,21 +13,21 @@
 
 | 項目 | 内容 | 出所 |
 |---|---|---|
-| 展示の解像度 | 2560×1440 × 3(描画 7680×1440) | `Temp_RebuildProgress.md` の「2」(2026/11/12) |
+| 基準の解像度 | 2560×1440 × 3(描画 7680×1440)。展示の予定はなくなったので、計測の解像度として使う(展示用 PC) | `Temp_RebuildProgress.md` の「2」(2026/11/12、2026/11/27) |
 | 範囲・方式 | 自作スクリプト 36 本を全面刷新。ファイル名・構成・API も変えてよい | 同上 |
 | 優先順位 | ① A-1(カメラ構成) ② A-4 の調査(済) ③ A-2 ④ 実機で見る点 ⑤ 自作の動作不良 ⑥ 残りの作り直し | 同上(2026/11/13) |
 | カメラ構成 | **(1) 常駐 1 台 + DLSS をシーン別に切り替え可能。** 効果は `推定`。切り分けの実験は取らない | 同上(2026/11/13) |
 | 遷移の骨格 | **(1) 踏襲して整理。** 最も軽量で高速な方法 | 同上(2026/11/13) |
 | 突入演出 | 一度廃止(`RacingEnter*` 3 ファイルは作り直さない) | 同上(2026/11/13) |
-| 計測 | 新しく取らない。形式(`perf_*.csv` の列、`transitions.csv` のステップ名、`state` の番号)は維持する | 同上(2026/11/12) |
+| 計測 | 全段のあとにまとめて行う。カメラの変更の直後に、周回計測を 1 回足す(2026/11/27)。形式(`perf_*.csv` の列、`transitions.csv` のステップ名、`state` の番号)は維持する | 同上(2026/11/12、2026/11/27) |
 | 確認 | 各段で、コンパイル + Missing Script 0 + Editor での通し再生 | 同上 |
 
 ## 2. 目標
 
 | ID | 目標 | 指標 | 現行 |
 |---|---|---|---|
-| G1 | 周回でメモリ・VRAM が増えない(A-1) | `private_mb`・`vram` の MB/周(1440p) | `base` +908、`maponly` +377、`nodlss` +15(`実測`)。**目標値は「6」で決定**(約 33 MB/周以下。`推定`) |
-| G2 | 走行中 FPS を 50 以上に保つ(1440p) | `lap_report.py` の State 別 FPS | `base` 73.4〜74.9(`実測`)。Opening・Menu の下限は、(3) 相当へ戻す場合に決める(「6」) |
+| G1 | 周回でメモリ・VRAM が増えない(A-1) | `private_mb`・`vram` の MB/周 | `base` +908、`maponly` +377、`nodlss` +15(1440p。`実測`)。**目標値は後で決める**(2026/11/27。「6」の約 33 MB/周は使わない) |
+| G2 | FPS は最低 60、最高 144(2026/11/27。フレームレートの制限はしない)。実現可能な値は後で決める | `lap_report.py` の State 別 FPS | `base` の走行中は 1440p で 73.4〜74.9、Result は約 53(`実測`) |
 | G3 | ステージ・シーンを足しても、DLSS の作成回数とコードの変更範囲が増えない | シーンを足す手順の行数 | 現行は、シーンごとにカメラと DLSS の設定を持つ |
 | G4 | 遷移が軽く、速い | 遷移の `work`(`transitions.csv`)、遷移ごとのメモリ | Menu → Intro の `work` は、1440p で 2.0〜3.6 秒、1080p で 1.4〜2.6 秒(`実測`) |
 | G5 | 自作の動作不良になりうる箇所を直す | S-2、S-3、S-4 の項目 | 下の「3.3」 |
@@ -258,9 +258,9 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | 段 | 変わる点 |
 |---|---|
 | 0 | 変更なし(`SingletonMonoBehaviour` に `HasInstance`、`AppLog`) |
-| 1 | `CameraRig`・`StateCameraProfile` を追加。`MultiScreenSourceCamera` を廃止。**シーンの 6 つ(と `Manager`)を一括で変える**: 常駐カメラとシーンのカメラが同時に RenderTexture へ描かないよう、導入と撤去を分けない。最初に C-2・C-6・C-7 を確認して控える |
-| 2 | `GameFlowRunner` に `CameraRig.Apply`、緊急リセットの `Exit()`。`GameFlowGraph` に入口 State・Loading 画面を挟む State(F-3、F-4)。Loading 画面の常駐化(P-1)は、段 2 と段 4 にまたがる |
-| 3 | `OpeningState` の曲間挿入からカメラ操作を外す。`ResultState` の表示用カメラ(C-4)。`RacingState` から突入演出を外す。`MenuState` の購読(F-1) |
+| 1 | **カメラの変更一式(2026/11/27 に組み直し。直後に周回計測)。** `CameraRig`・`StateCameraProfile` を追加、`MultiScreenSourceCamera` を廃止(名前と廃止は案)。`GameFlowRunner` の `CameraRig.Apply`、`OpeningState` の曲間挿入のカメラ操作、`ResultState` の表示用カメラ(C-4)。`Opening`・`Menu`・`Map` の Timeline の再バインド。**シーンの 6 つ(と `Manager`)を一括で変える**: 常駐カメラとシーンのカメラが同時に RenderTexture へ描かないよう、導入と撤去を分けない。カメラの GameObject にある部品(`AudioListener`、`StudioListener`、`SwitchingCamera` ほか)と、`Opening` のカメラの子を移す。最初に C-2・C-6・C-7 を確認して控える |
+| 2 | `GameFlowGraph` に入口 State・Loading 画面を挟む State(F-3、F-4)。Loading 画面の常駐化(P-1)は、段 2 と段 4 にまたがる |
+| 3 | `RacingState` から突入演出を外す。`MenuState` の購読(F-1) |
 | 4 | `RacingEnter*` 3 ファイルは作り直さない(`保留`)。現行のファイルは、この段の最後に削除。`LoadingScreenController` は F-5、F-6、P-1 |
 | 5 | `PerfAutoLapRunner` の条件を再定義(3.7) |
 | 6 | 変更なし |
@@ -279,7 +279,7 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | R-4 | Cinemachine の優先度の衝突、Cinemachine 6.6 の挙動の違い(UP-5) | C-1 の設計。Editor での確認 |
 | R-5 | DLSS のコンテキストが、動的解像度・品質・プリセットの変更で作り直される | 実行中に変えない制約にする(3.2) |
 | R-6 | 他メンバーのファイルの変更に、担当者の確認が要る | 段 1・2 の前に、直す箇所の一覧を作る |
-| R-7 | 計測が最後なので、効果の確認が遅い(`Temp_RebuildProgress.md` の「次の一手」の 4) | 未決。カメラに関わる段(段 1)だけ先に計測するかは、あなたが決める |
+| R-7 | 計測が最後なので、効果の確認が遅い(`Temp_RebuildProgress.md` の「次の一手」の 4) | 決定(2026/11/27): カメラの変更の直後に周回計測を行う |
 
 ## 6. 未決と決定
 
@@ -309,4 +309,24 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | 他メンバーの担当者への確認(誰が、誰に) | 案がなかったので、未決のまま。段 1・2 の前に決める(R-6) | 未決 |
 | 範囲の端(`.cs` 以外)、ポートフォリオの残り | 案がなかったので、未決のまま(`Temp_RebuildProgress.md` の「そのほかの未決」) | 未決 |
 
+- **2026/11/27 の変更:** 次の展示の予定がなくなったので、上の表の「G1 の目標値」と「Opening・Menu の FPS の下限」は使わない。G2 は FPS の最低 60・最高 144、G1 の値は後で決める(実現可能な値も後で決める。`Temp_RebuildProgress.md` の「2」)。
 - 3 章の「案」(F-2〜F-7、C-8、3.7 の計測の条件)は、この回答の対象に入っていない。**案のまま**で、該当する段の着手前に確認する。3.6 は、名前の維持 3 点を 2026/11/14 に決めた(上の 3 行)。他の行は案のまま。
+
+## 7. コードとシーンの照合で分かったこと(2026/11/27)
+
+`b8f808b` のコードと、シーン・Prefab の YAML を読んだ(`コード`)。Editor では未確認で、「影響」は `推定`。**対応は未決**で、段 1 の仕様として 1 件ずつ決める。
+
+| ID | 分かったこと | 影響 |
+|---|---|---|
+| K-1 | `Opening`・`Menu`・`Map` の Timeline が、各シーンのカメラの `CinemachineBrain` にバインドされている。`Menu` は、`CinemaCamera.prefab`(`PlayableDirector` 5 個。うち 1 個は Play On Awake)のバインド 7 件を、シーンで上書きしている | シーンをまたぐ参照は保存できない。実行時に再バインドしないと、映像のカメラが切り替わらない |
+| K-2 | `Load`・`Splash`・`Opening`・`Menu`・`Map`・`Result` の `AudioListener` は、カメラにある。`Map` のカメラには、FMOD の `StudioListener` もある | カメラを撤去すると、音の受け手がなくなる |
+| K-3 | `Map` のカメラに、`SwitchingCamera`、`TransformLogData`(中身はすべてコメント)、`SceneViewCamera`(有効)、`DebugInputVehicles`(無効)がある | 移し先が要る。`SwitchingCamera` は優先度 10 / 11 を直接書くので、C-1 の優先度の帯と衝突する |
+| K-4 | `Opening` のカメラ(`UICanvas/MainCamera`)の子が 9 個(`OpeningEffects/LineEffects/` の Prefab 7、`FX_EdgeBars` 2) | カメラを移すと、画面に固定した演出が外れる |
+| K-5 | Brain の既定ブレンドが違う(`Menu` は EaseInOut 1.25 秒、`Opening`・`Map` は Cut)。`LensModeOverride` が有効なのは `Menu` だけ | 常駐の Brain では、シーン別の値が要る |
+| K-6 | `OpeningState` の曲間挿入の `Camera.main` の無効化は、常駐カメラを止める。`ResultState.EnsureDisplayCamera` は、カメラを足す。`PerfAutoLapRunner` の `maponly`・`unloadoff` は、カメラのシーン名で判定する(`base` の計測には影響しない) | 段 1 で 2 つの State を変える。計測の条件は段 5 で定義し直す |
+
+3.2 の「詰める点」の状況:
+
+- C-2: `Map.unity` の中で、ほかのオブジェクトから `MainCamera` への参照は、Timeline のバインドだけだった。
+- C-6: `Result` の `PrintCamera` は、`PrintCanvas` と `RankingCertificatePrinter` が参照する(範囲外のまま)。`Menu` の `EntryTransmission` の Canvas は `Camera` を参照するが、描画モードは Overlay。
+- C-7: `HDAdditionalCameraData` は、独自のフレーム設定が 6 台とも無効で、`volumeLayerMask`(1)と `antialiasing`(0)も同じ。違うのは、動的解像度、FSR2 の許可、`probeLayerMask`(`Opening` は 1023)。`Camera` は、FOV、near / far、カリング、Depth などが違う。仮想カメラのレンズは未取得。
