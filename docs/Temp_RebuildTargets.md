@@ -112,7 +112,7 @@
 | 控える(フェーズ 1) | 現行の Inspector の値: `TransitionFadeController.m_stateFadeSettings`、`LoadingScreenController.m_fadeSettings`・`m_splashToOpeningBgmKeepOverrides`(BGM のクリップ名の文字列一致)、`OpeningState`・`MenuState` の秒数と範囲、`GameStateId` の整数(`m_leavingState`、`m_state`)。シーンの配線(`Manager`・`Load`・`Splash`・`Opening`・`Menu`・`Map`・`Result`・`Loading` の 8 シーン。`文書`: `GameFlow.md`)。呼び出し側(下の「2-D」と、`GameFlowRunner` を参照する他メンバーのファイル) |
 | 取り直す | シーン・Prefab の参照(`.meta` の GUID も変わる)、Inspector の値、`GameStateId` の値、構成の前提(`Intro` と `Racing` が同じ GameObject、`Manager` を先に読み込む、など。`GameFlow.md`)。設計で決め直す |
 | 引き継ぐ | 計測の形式: `perf_*.csv` の列(`schema` 2)、`transitions.csv` のステップ名(`GameFlowRunner.cs`・`SessionCacheRefresher.cs` の定数と一致させる。両ファイルのコメントが `Perf.md` の「transitions.csv」の節を参照している)、`state` 列の番号と State の対応(Splash 0、Opening 1、Menu 2、Intro 4、Racing 5、Result 6、Load 7)。展示の流れ(Load → Splash → Opening → Menu → Intro → Racing → Result → Load)と、控えた秒数 |
-| 外部が呼ぶ API | 変えてよい。呼び出し側(「2-D」の他メンバーのファイル)も直す。直す箇所を示して、担当者へ確認する |
+| 外部が呼ぶ API | 変えてよい。呼び出し側(「2-D」の他メンバーのファイル)も直す。直す箇所を示す。復元できるようにし、担当者の変更を優先する(2026/11/27) |
 | docs | 作り直したら、`GameFlow.md`・`GameStates.md`・`TransitionEffects.md`・`MultiScreenOutput.md`・`CommonFoundation.md`・`Perf.md` を直す。節の見出しは、他の docs とコードが参照しているので変えない |
 | 規約・書式 | ヘッダ、`m_` / `m_p` / `k_`、`return` の書き方、コメントは `CLAUDE.md` どおり。波括弧は、既存の自作ファイルに合わせる(Allman、スペース 4) |
 
@@ -196,7 +196,7 @@
 
 ## 注意
 
-- 他メンバー作成のファイルを置き換える前に、担当者へ確認する(B-1 のときと同じ)。担当は、ファイル先頭のヘッダで見ると、`AimRacingRanking/` が久場洸太、`WIZMO/ChairRideOperator.cs` が豊田達也、`WIZMO/ChairController.cs` が yuuha terae と中田樹希。`SoundManager` は小林大輝(`文書`)。
+- 他メンバー作成のファイルを置き換える前に、担当者へ確認する(B-1 のときと同じ)。担当は、ファイル先頭のヘッダで見ると、`AimRacingRanking/` が久場洸太、`WIZMO/ChairRideOperator.cs` が豊田達也、`WIZMO/ChairController.cs` が yuuha terae と中田樹希。`SoundManager` は小林大輝(`文書`)。**2026/11/27 に変更: すべて変更してよい。いつでも復元できるようにし、担当者が変更を加えた場合は、担当者の変更を優先する**(事前の確認は条件にしない。手順は `Temp_RebuildProgress.md` の「8」)。
 - 作り直した効果は、既存の `run_lap_variants.bat` で確認できる。今回は計測を取らない前提。
 - 2-A〜2-C のうち、効果が測れているものはない。カメラ構成の効果は `推定`(破棄されたカメラの解放が起きない原因は未特定: A-4)。
 
@@ -210,3 +210,4 @@
 - `Result`: カメラの動的解像度が無効なので DLSS が動かない。`Result.unity` に Volume がなく、HDRP アセットの既定(`Map2025`)がかかる。実行時に表示用のカメラも作る。FPS が低い原因は未特定(この 3 点は候補。影響は `推定`)。
 - `UtilityPoleCable`: 電柱の Prefab は、常駐の `MapEnvironment` が参照する。全 State で毎フレーム動くとみられる(`推定`。Prefab の有効・無効は未確認)。
 - `CurveSign`(`UI/CurveSign.cs`。70 個): `Update` は判定 1 回、`Start` で `GameObject.Find`。毎フレームの重い処理はない。一覧には入っていない。
+- `EdgeSpectrumBars`: 置かれているのは `Opening` のカメラの子の 2 個だけで、どちらも無効。シーンとコードに、有効にする参照がないので、現行の負荷はないとみられる。

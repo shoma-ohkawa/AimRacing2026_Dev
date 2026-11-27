@@ -6,7 +6,7 @@
 一時的なメモ。再構築・再作成が終わったら、`Temp_RebuildProgress.md` などとあわせて削除する。`CLAUDE.md` の docs の表には載せていない。
 
 - 確認: `実測`(数値で確認した)、`コード`(ソースを読んだ)、`文書`(既存の docs の記録)、`推定`、`未確認`。
-- **状態: 6 章の 7 件を決定した(2026/11/13)。3.6 の名前の維持 3 点を決定した(2026/11/14)。** 決定済みの前提(下の「1」)の上に、設計を書いた。未決は 2 件(他メンバーの担当者、範囲の端・ポートフォリオ)。3 章の「案」(F-2〜F-7、C-8、3.7)と、3.6 の他の行(役割が変わるもの)は、案のまま。`SingletonMonoBehaviour` の仕様 4 点を決めた(2026/11/14)。段 0 は、1 ファイルずつ仕様を決めてから変える。
+- **状態: 6 章の 7 件を決定した(2026/11/13)。3.6 の名前の維持 3 点を決定した(2026/11/14)。** 決定済みの前提(下の「1」)の上に、設計を書いた。未決は範囲の端・ポートフォリオ(他メンバーのファイルの扱いは 2026/11/27 に決定)。3 章の「案」(F-2〜F-7、C-8、3.7)と、3.6 の他の行(役割が変わるもの)は、案のまま。`SingletonMonoBehaviour` の仕様 4 点を決めた(2026/11/14)。段 0 は、1 ファイルずつ仕様を決めてから変える。
 - 根拠の計測は、`PerfFindings.md`(2026/11/13 の追記を含む)と `CurrentStateAnalysis.md`。
 
 ## 1. 前提(決定済み。変えない)
@@ -91,9 +91,9 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | C-4 | `Result` の表示用カメラ(`ResultState.EnsureDisplayCamera`)は、Overlay の Canvas を映すために実行時に作られている(`コード`)。常駐カメラ + 表示用の常駐カメラ(DLSS なし、描画なし)にするか、Canvas を RenderTexture 側へ載せるか。`PrintCamera`(無効、`Result` の Screen Space - Camera の Canvas が参照)は範囲外で、そのまま | 決定(6 章) |
 | C-5 | Opening の曲間 Splash 挿入は、現行は Opening のカメラを `SetActive(false)` にしている(`OpeningState.cs` の 160〜185 行)。常駐カメラでは、それをしない。Splash の画面の間、Opening の 3D が透けないように、`StateCameraProfile` でカリングを切り替えるか、Opening の描画を止める | 決定(6 章) |
 | C-6 | カメラを参照する Canvas: `Result` の Screen Space - Camera の Canvas(`PrintCamera` を参照)。`Menu` に `m_Camera` の参照が 1 件(何の参照かは未確認)。`Opening` の `EdgeSpectrumBars`・`RingSpectrumBars` は、親のカメラまたは `Camera.main` を使う | 要確認(段 1 の最初) |
-| C-7 | `HDAdditionalCameraData` の全値(`Map` 以外)、仮想カメラのレンズと Brain の設定(ブレンド、更新方式)を、段 1 の最初に控える | 未取得 |
+| C-7 | `HDAdditionalCameraData` の全値(`Map` 以外)、仮想カメラのレンズと Brain の設定(ブレンド、更新方式)を、段 1 の最初に控える | 違う値は読んだ(2026/11/27。7 章の K-11)。仮想カメラのレンズは未取得 |
 | C-8 | Editor でシーン単体を再生したとき、`Manager` が読み込まれるまでカメラがない(Editor のみ。一瞬)。影響は小さい | 受け入れる案 |
-| C-9 | 他メンバーのファイル: `SwitchingCamera`、`CustomizeCameraRotation`(Cinemachine の拡張)、`EdgeSpectrumBars`、`RingSpectrumBars`。直す前に、担当者へ確認する | 未確認(担当者) |
+| C-9 | 他メンバーのファイル: `SwitchingCamera`、`CustomizeCameraRotation`(Cinemachine の拡張)、`EdgeSpectrumBars`、`RingSpectrumBars`。変更してよい。復元できるようにし、担当者の変更を優先する(2026/11/27) | 決定(手順は `Temp_RebuildProgress.md` の「8」) |
 
 ### 3.3 遷移・State(骨格は踏襲)
 
@@ -206,7 +206,7 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | `AimRacingRankingBridge`(他メンバー) | シーンになく、`BeforeSceneLoad` で作って `DontDestroyOnLoad` | 合う(基底は使わず、独自のシングルトン)。`DontDestroyOnLoad` を、作成時(57 行)と `Awake`(70 行)で 2 回呼ぶ |
 | `PerfCsvRecorder`、`PerfAutoLapRunner`、`InputProbe` | `BeforeSceneLoad` で作って `DontDestroyOnLoad` | 合う |
 
-- 他メンバーのファイル(`SoundManager`、`TcpServer`、`HandleManager`、`DebugDevice`、`AimRacingRankingBridge`)の調整は、直す箇所を示して、担当者へ確認してから(既定。`Temp_RebuildProgress.md` の「3」)。担当者の確認は未決(「6」)。
+- 他メンバーのファイル(`SoundManager`、`TcpServer`、`HandleManager`、`DebugDevice`、`AimRacingRankingBridge`)の調整は、直す箇所を示してから行う。変更してよいが、復元できるようにし、担当者の変更を優先する(2026/11/27。「6」)。
 - 自作の新設(`CameraRig`、Loading 画面)は、設計どおり `Manager.unity` に置く。
 - **`Manager`・`OnDestroy`・シングルトンの配置オブジェクトの整理は、再構築・再作成が終わったあとに、あなたが行う(2026/11/14)。** 上の「現状の置き場」の調整は、この整理で行う。再構築・再作成の間は、設計で決めた変更(新設の 2 つを `Manager` に置く、`MenuState` の購読を `OnDestroy` でも解除、`GameFlowRunner` の `Awake` の追加)以外では、既存の配置と `OnDestroy` を動かさない(案)。
 
@@ -266,7 +266,7 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | 6 | 変更なし |
 
 - 各段の確認: コンパイル、Missing Script 0、Editor での通し再生。段 1 は、さらに 3 画面の実機でシーン 6 つの見た目(C-3)を目視する(あなたの確認)。
-- 他メンバーのファイルは、直す箇所の一覧を見せ、担当者へ確認してから直す(`Temp_RebuildTargets.md` の「注意」)。
+- 他メンバーのファイルは、直す箇所の一覧を見せてから直す。すべて変更してよいが、復元できるようにし、担当者の変更を優先する(2026/11/27。`Temp_RebuildTargets.md` の「注意」)。
 - コミットは、段の区切りごと。プッシュの前に、あなたへ確認する。
 
 ## 5. リスク
@@ -278,7 +278,7 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | R-3 | シーンごとのカメラの設定の取りこぼし(`HDAdditionalCameraData` の未読分) | 段 1 の最初に全値を控える(C-7) |
 | R-4 | Cinemachine の優先度の衝突、Cinemachine 6.6 の挙動の違い(UP-5) | C-1 の設計。Editor での確認 |
 | R-5 | DLSS のコンテキストが、動的解像度・品質・プリセットの変更で作り直される | 実行中に変えない制約にする(3.2) |
-| R-6 | 他メンバーのファイルの変更に、担当者の確認が要る | 段 1・2 の前に、直す箇所の一覧を作る |
+| R-6 | 他メンバーのファイルで、担当者の変更とこちらの変更がぶつかる | 復元できるようにし、担当者の変更を優先する(2026/11/27)。段 1・2 の前に、直す箇所の一覧を作る |
 | R-7 | 計測が最後なので、効果の確認が遅い(`Temp_RebuildProgress.md` の「次の一手」の 4) | 決定(2026/11/27): カメラの変更の直後に周回計測を行う |
 
 ## 6. 未決と決定
@@ -306,7 +306,7 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | 3.6: 条件記号の置き場(2026/11/15) | `AppLog` の `k_` の定数(2 ファイルは段 1 で追随) | 決定 |
 | 3.6: `Perf*`・`AutoDemoDriver` の素の `Debug.*`(2026/11/15) | 素のまま(規則の例外。再作成時にあらためて確認) | 決定 |
 | 3.6: `AppLog` に足さないもの(2026/11/15) | `LogException`・`LogFormat`・一度だけ出す・自動プレフィックスは足さない | 決定 |
-| 他メンバーの担当者への確認(誰が、誰に) | 案がなかったので、未決のまま。段 1・2 の前に決める(R-6) | 未決 |
+| 他メンバーの担当者への確認(誰が、誰に) | 2026/11/27: すべてのファイルは変更してよい。いつでも復元できるようにし、担当者の変更を優先する(手順は `Temp_RebuildProgress.md` の「8」) | 決定 |
 | 範囲の端(`.cs` 以外)、ポートフォリオの残り | 案がなかったので、未決のまま(`Temp_RebuildProgress.md` の「そのほかの未決」) | 未決 |
 
 - **2026/11/27 の変更:** 次の展示の予定がなくなったので、上の表の「G1 の目標値」と「Opening・Menu の FPS の下限」は使わない。G2 は FPS の最低 60・最高 144、G1 の値は後で決める(実現可能な値も後で決める。`Temp_RebuildProgress.md` の「2」)。
@@ -324,6 +324,40 @@ State のシーン(Load / Splash / Opening / Menu / Map / Result)
 | K-4 | `Opening` のカメラ(`UICanvas/MainCamera`)の子が 9 個(`OpeningEffects/LineEffects/` の Prefab 7、`FX_EdgeBars` 2) | カメラを移すと、画面に固定した演出が外れる |
 | K-5 | Brain の既定ブレンドが違う(`Menu` は EaseInOut 1.25 秒、`Opening`・`Map` は Cut)。`LensModeOverride` が有効なのは `Menu` だけ | 常駐の Brain では、シーン別の値が要る |
 | K-6 | `OpeningState` の曲間挿入の `Camera.main` の無効化は、常駐カメラを止める。`ResultState.EnsureDisplayCamera` は、カメラを足す。`PerfAutoLapRunner` の `maponly`・`unloadoff` は、カメラのシーン名で判定する(`base` の計測には影響しない) | 段 1 で 2 つの State を変える。計測の条件は段 5 で定義し直す |
+
+追加の照合(2026/11/27。`コード`。Editor では未確認):
+
+| ID | 分かったこと | 影響 |
+|---|---|---|
+| K-7 | FMOD の部品でシーン・Prefab に置かれているのは、`Map` のカメラの `StudioListener` だけ(`attenuationObject` なし)。FMOD の音を鳴らす部品は `Map` にある。`SoundManager` の 3D 効果音は Unity の 3D 音声で、`AudioListener` の位置で聞こえ方が変わる。シーンに置かれた `AudioSource` は `Opening` の 1 個(2D)だけ | 受け手は、カメラと同じ位置に置く。`StudioListener` を `Manager` に移すと、FMOD の初期化が、最初の `Map` の読み込みから起動時へ移るとみられる(`推定`) |
+| K-8 | `Map` の `###Vehicle###/MainCamera` を外から参照するのは、親の Transform と Timeline の結び付けだけ。`SwitchingCamera` は仮想カメラを名前で探し、自分の GameObject の Transform と `Camera` を使わない。`SceneViewCamera` と `MultiScreenSourceCamera` は `Camera` が必須。`DebugInputVehicles` は、同じ GameObject の `VehicleController` を使うが、ない | カメラの部品だけを外して、`SwitchingCamera` を残せる |
+| K-9 | K-6 の訂正: `Opening` と `Map` のカメラは `Untagged`。`Opening` の State が読み込むシーン(`Opening`・`Manager`・`MapEnvironment`)に `MainCamera` タグのカメラはなく、曲間挿入の `Camera.main` は null になって、無効化は行われないとみられる | 常駐カメラに `MainCamera` タグを付けると、無効化が働いて常駐カメラが止まる。`Opening`・`Map` の `Camera.main` の結果も変わる。タグの扱いは未決 |
+| K-10 | K-4 の子 9 個は、シーンですべて無効。親子の関係を除くシーン内の参照(Timeline の結び付けを含む)と、コードからの参照がない。`RingSpectrumBars` の 3 個は `faceOutward` が有効で、カメラを使わない | 現行では 9 個は表示されないとみられ、`EdgeSpectrumBars` の負荷もない。C-6 と 3.2 の「`Camera.main` を使う」は、現行の設定では当たらない |
+| K-11 | 6 シーンのカメラで違う値: 位置・向き、FOV、near / far、カリング(`Map` は全レイヤー、`Result` はレイヤー 0〜9、他は 10 を除く)、動的解像度(`Opening`・`Menu`・`Map` だけ有効)、`probeLayerMask`(`Opening` だけ 1023)、FSR2 の許可(`Opening`・`Map` は無効)、物理カメラの値(`Menu`)、Brain の既定ブレンド(`Menu` は EaseInOut 1.25 秒、`Opening`・`Map` は Cut)と `LensModeOverride`(`Menu` だけ有効)。`Depth` は、1 台になるので不要。通常の遷移・緊急リセット・曲間の Splash 挿入は、画面を覆ってからシーンを読み込み・破棄する | 常駐カメラには、シーン別の値の適用が要る。値は、覆われている間に切り替えられる。`Load`・`Splash`・`Result` は仮想カメラがないので、位置とレンズの持ち方が要る |
+| K-12 | `Load`・`Splash`・`Result` のシーンには、3D の描画物(`MeshRenderer` ほか)と Prefab がない。仮想カメラの優先度の最大は、`Opening` 10、`Menu` 10、`Map` 11。Brain は、有効になるたびに前の仮想カメラの記録を消す(Cinemachine の `BlendManager.OnEnable`) | 3 シーンのカメラに映るのは、`MapEnvironment` と空とみられる(`推定`)。仮想カメラを置くなら、曲間の挿入のために、`Splash` は `Opening` より高い優先度が要る。Brain を有効のままシーンを替えると、前の位置からのブレンドを切る対応が要るとみられる(`推定`) |
+| K-13 | 既定ブレンドが Cut でないのは `Menu` だけ。`CinemachineBrain.ResetState()` の次の更新は、ブレンドなしで切り替わる。`Menu` の `LensModeOverride` の既定は Perspective で、仮想カメラのレンズは上書きなし(None)、6 台のカメラも物理カメラではない | ブレンドを切らないと、`Menu` に入るときに前のシーンの位置から動くとみられる(`推定`)。K-11 の物理カメラの値の違いは、実行時の見た目に影響しないとみられる |
+| K-14 | `Camera.main` を使うコードは、`OpeningState`(曲間の挿入)、`EdgeSpectrumBars`(K-10 の削除のあと、どのシーンにも置かれない)、`RingSpectrumBars`(現行の設定では使わない)、FMOD の VR 向けの表示の処理。`Assets` の DLL に、`Camera` と `get_main` の両方の名前を持つものはない。ワールド空間の Canvas を持つシーン・Prefab もない | 常駐カメラのタグで挙動が変わるのは、実質は `OpeningState` の曲間の無効化だけとみられる(`推定`) |
+| K-15 | 仮想カメラがあるのは、`Opening`・`Menu`(`CinemaCamera.prefab` を含む)・`Map` だけ。優先度を実行中に書き換える自作・メンバーのコードは `SwitchingCamera`(10 / 11)。曲間の挿入は、Timeline を止めてから `Splash` を読み込み、`Splash` を破棄してから再生する。`GameFlowRunner` に、カメラを扱うコードはない | 2 シーンの仮想カメラの優先度が影響するのは、画面を覆った遷移と曲間の挿入。挿入は、`Splash` の優先度が `Opening`(最大 10)より高ければ切り替わるとみられる(`推定`)。段 1 の範囲の「`GameFlowRunner` のカメラの部分」は、変える箇所がないとみられる |
+| K-16 | 仮想カメラ 36 台のうち、実効の優先度が 0 より大きいのは 9 台(`Opening`・`Menu`・`Map` の `POV`・`Bonnet`・`Bumper`。10 が 8 台、`Map` の `Bumper` が 11)。残る 27 台は 0。`SwitchingCamera` は、名前が一致する仮想カメラを、読み込み済みの全シーンから探す | 帯に分けるとき、書き換えが要るのは 9 台と定数。`Map` の読み込み時に `Menu` が残っていると、`SwitchingCamera` が `Menu` の仮想カメラを選び、開始の視点が `Bumper` にならないことがあるとみられる(現行からの挙動。`推定`) |
+| K-17 | `ResultState.EnsureDisplayCamera` が作るカメラは、ビルドだけで作られ、`Camera` の `clearFlags`(単色)とカリング 0 を設定する。`HDAdditionalCameraData` の `clearColorMode` は既定(`Sky`)のまま。HDRP 17.6 は、`fullscreenPassthrough` が有効なカメラの描画を、準備の段階で打ち切る | 現行の表示用カメラは、空などを毎フレーム描いているとみられる(`推定`)。常駐の表示用カメラは、`fullscreenPassthrough` で描画を省ける見込み(`推定`。ビルドで表示の確認が要る) |
+
+決まった対応:
+
+- K-1(2026/11/27): シーンを読み込んだ直後に(起動時に読み込み済みのシーンも対象)、各 Timeline の `CinemachineBrain` 向けの出力へ、常駐の Brain を自動で割り当てる。シーンごとの登録はしない。部品の名前は未決。
+- K-2(2026/11/27): `AudioListener` と FMOD の `StudioListener` は、2 つとも常駐カメラに付ける。6 シーンのカメラの `AudioListener` と、`Map` の `StudioListener` は外す。
+- K-3・K-8(2026/11/27): `SwitchingCamera` を別のオブジェクトへ移し、`Map` の `###Vehicle###/MainCamera` は削除する。`SceneViewCamera`・`TransformLogData`・`DebugInputVehicles` はシーンからなくなる(スクリプトは残す)。移し先は、`###Vehicle###` の下の新しいオブジェクト `CameraSwitcher`。優先度 10 / 11 と C-1 の帯の衝突は、未決のまま。
+- K-4・K-10(2026/11/27): `Opening` のカメラの子 9 個は、カメラのオブジェクトと一緒にシーンから削除する(Prefab とスクリプトは残す)。追従の部品は作らない。
+- K-11(2026/11/27): シーン別のカメラの値は、各シーンに置く自作の部品が持ち、読み込み時に自分で常駐カメラへ適用して、破棄時に前の値へ戻す。後から読み込んだシーンを優先する。3.2 の表の「`CameraRig.Apply(_profile)` を、`GameFlowRunner` が `Enter()` の前に呼ぶ」は採らない。
+- K-11・K-12(2026/11/27): `Load`・`Splash`・`Result` には、現行のカメラと同じ位置・向き・レンズの仮想カメラを 1 台ずつ置く。`Splash` の仮想カメラは `Opening` より高い優先度にする(値は未決)。
+- K-5・K-13(2026/11/27): シーンの部品が、値を適用・復帰するたびに Brain をリセットし、シーンをまたぐブレンドをしない。部品には、シーンで違う値(カリング、`probeLayerMask`、FSR2 の許可、Brain の既定ブレンド、`LensModeOverride`)を現行のまま持たせる。
+- K-9・K-14(2026/11/27): 常駐カメラに `MainCamera` タグを付ける。`OpeningState` の曲間挿入のカメラの無効化は外す(C-5)。
+- K-3・K-15(2026/11/27): 仮想カメラの優先度は、シーンごとに別の帯の値にする。現行の仮想カメラの値と `SwitchingCamera` の定数を変える。帯は `Load` 100、`Opening` 200、`Menu` 300、`Map` 400、`Result` 500、`Splash` 900。書き換えるのは、優先度が 0 より大きい 9 台(帯+10、帯+11)と定数(410 / 411)。追加する 3 台は 110・510・910。
+- K-16(2026/11/27): `SwitchingCamera` は、自分と同じシーンの仮想カメラだけを探すように直す。
+- 画面出力(2026/11/27): `MultiScreenSourceCamera` と `SetSourceCamera` を廃止し、`MultiScreenOutput` が常駐カメラを直接持つ(3.4 のとおり)。起動時に 1 回だけ出力先を設定し、Editor では分割しない。
+- 部品の名前(2026/11/27): `CameraRig`(`Manager`)、`SceneCameraProfile`(6 シーン。下書きの `StateCameraProfile` の名前は使わない)、`TimelineBrainBinder`(`Manager`)。置き場所は `Assets/#Scripts/Camera/`。この章より前の `StateCameraProfile` は、`SceneCameraProfile` と読む。
+- K-17(2026/11/27): 常駐の表示用カメラは `Manager` に置き、`fullscreenPassthrough` を有効にして、常駐カメラより先に描く順にする。`ResultState.EnsureDisplayCamera` は外す。ビルドで表示を確認する(未確認)。
+- 画面出力の名前(2026/11/27): `MultiScreenOutput` は、作り直して `MultiMonitorOutput` にする。この章より前の `MultiScreenOutput` は、作り直し後は `MultiMonitorOutput` と読む。
+- シーンの変え方(2026/11/27): 一時的な Editor スクリプトを作り、Editor のメニューから実行する。値は現行のシーンから読んで写す。
 
 3.2 の「詰める点」の状況:
 

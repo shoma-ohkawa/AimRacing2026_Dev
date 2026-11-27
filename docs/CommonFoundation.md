@@ -79,12 +79,13 @@ protected override void Awake()
 - 条件記号の置き換え(`DEVELOPMENT_BUILD` → `UNITY_INCLUDE_INSTRUMENTATION`)を、Unity 同梱の Roslyn で確認した(`実測`。Unity Editor でのコンパイルではない)。`AppLog.cs` と `SingletonMonoBehaviour.cs` は、警告をエラー扱いにしてもコンパイルが通る。呼び出し側を別のアセンブリでコンパイルし、`Log` の引数の文字列が残るかで、呼び出しの有無を調べた。
 - 記号なし: `Log` は除去。`UNITY_EDITOR`: 残る。`UNITY_INCLUDE_INSTRUMENTATION`: 残る。`DEVELOPMENT_BUILD` だけ: 除去(もう効かない)。`LogWarning` は、どの場合も残る。
 - 未確認: Development Build で `UNITY_INCLUDE_INSTRUMENTATION` が定義され、`Log` が `Player.log` に出ること(Unity の文書には「当面」とある。実機ビルドで確認する)。警告 UAC0009 が `AppLog` から消えたこと(Unity Editor で確認する)。
+- 追記(2026/11/27。開発用 `13600K_4070Ti`): Unity 6000.6.5f1 の Editor でコンパイルが通り(`error CS` 0 件)、`AppLog.cs` に UAC0009 は出ない(`実測`。`Editor.log`)。Editor で `Load` から次の周の `Opening` まで通し再生した。Development Build での出力は、未確認のまま。
 
 ## 未対応・要確認
 
 | 項目 | 内容 |
 |---|---|
-| 存在確認 | `HasInstance` は用意した(2026/11/14。コンパイルのみ確認。Editor での通し再生は未)。自作の存在確認(約 17 箇所)は、`Instance` を参照して未アタッチエラーを出している。各ファイルを作り直すときに `HasInstance` へ変える(未実施)。リリースの `Player.log` では、起動時の `MultiScreenOutput` が 26 本中 26 本、終了直前の `GameFlowRunner` が 11 本に、この誤報が出ていた(`実測`。展示用 PC の記録) |
+| 存在確認 | `HasInstance` は用意した(2026/11/14。2026/11/27 に、Editor でのコンパイルと通し再生を確認)。自作の存在確認(約 17 箇所)は、`Instance` を参照して未アタッチエラーを出している。各ファイルを作り直すときに `HasInstance` へ変える(未実施)。リリースの `Player.log` では、起動時の `MultiScreenOutput` が 26 本中 26 本、終了直前の `GameFlowRunner` が 11 本に、この誤報が出ていた(`実測`。展示用 PC の記録) |
 | `DEVELOPMENT_BUILD` | Unity 6.6 で非推奨(警告 UAC0009)、6.8 で削除。`AppLog.Log` は 2026/11/15 に `UNITY_INCLUDE_INSTRUMENTATION` へ変えた。**`MultiScreenOutput.cs`(`LogUnityDisplayLayout`)と `WindowsMonitorInfo.cs`(`LogAll`)の `[Conditional]` が残っている。** 段 1 で作り直すときに、`AppLog` の定数へ変える(未実施)。それまでは、Development Build でも出るが、6.8 では動かなくなる |
 | 重複時の初期化 | `GameManager` は重複時の確認がなく、`Manager` が複数置かれると初期化が二重に走る恐れ(未確認)。基底は現行のまま(`Destroy(this)` だけ)と決めた(2026/11/14)。自作の `GameFlowRunner` には `Awake` と `Instance != this` の確認を足す(再構築の段 2。未実施)。他メンバーの `GameManager` は、担当者に確認してから |
 | `TCPserver` | `AcceptTcpClient()` が失敗し続けると、待ちなしでログを繰り返す可能性(低リスク。未対応) |
