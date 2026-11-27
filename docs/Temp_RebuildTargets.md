@@ -118,12 +118,18 @@
 
 ## 2. 自作でないもの(必要なもの)
 
+2026/11/27: この「2」の一覧のすべてを、追加の作業範囲に決めた(扱いと時期は未決。`Temp_RebuildProgress.md` の「2」)。
+
 ### 2-A 描画系スクリプト(他メンバー作成)
 
 | 目的 | ファイル | 行 | 必要な内容 |
 |---|---|---|---|
 | カメラ構成 | `Camera/SwitchingCamera.cs` | 127 | Cinemachine のカメラを切り替える。常駐のカメラが Brain を持つ構成になると影響する。再作成か修正 |
 | カメラ構成 | `Camera/CustomizeCameraRotation.cs` | 57 | Cinemachine の拡張。同上。Cinemachine 6.6.0 での挙動は未確認 |
+| カメラ構成 | `Debug/SceneViewCamera.cs`(2026/11/27 追加) | 67 | `Map` のカメラの部品(有効)。マウスでカメラを動かす。移し先を決める |
+| カメラ構成 | `Debug/TransformLogData.cs`(2026/11/27 追加) | 67 | `Map` のカメラの部品。中身はすべてコメント |
+| カメラ構成 | `Debug/DebugInputVehicles.cs`(2026/11/27 追加) | 136 | `Map` のカメラの部品(無効)。`Map.unity` に、もう 1 個ある |
+| カメラ構成 | `###Map2026/OpeningEffects/LineEffects/` の Prefab 7 個(2026/11/27 追加) | — | `Opening` のカメラの子。スクリプトはなく、`LineRenderer` だけ |
 | Opening の GPU・CPU | `Effect/EdgeSpectrumBars.cs` | 377 | 毎フレーム `mesh.Clear()` して全頂点を設定し直す。FFT を各コンポーネントが別々に取得する。再作成 |
 | Opening の GPU・CPU | `Effect/RingSpectrumBars.cs` | 458 | 同上。`Opening` に 3 つある。再作成 |
 | Map の毎フレームの無駄 | `Environment/UtilityPoleCable.cs` | 34 | Prefab 1 つに 1,125 本のケーブルを、毎フレーム再計算している。1 回計算して静的にする。Prefab は `Assets/###Map2022/Dentyu/Utility pole(Dentyu) (3).prefab`(スクリプトの GUID で検索した 1 件) |
@@ -193,3 +199,14 @@
 - 他メンバー作成のファイルを置き換える前に、担当者へ確認する(B-1 のときと同じ)。担当は、ファイル先頭のヘッダで見ると、`AimRacingRanking/` が久場洸太、`WIZMO/ChairRideOperator.cs` が豊田達也、`WIZMO/ChairController.cs` が yuuha terae と中田樹希。`SoundManager` は小林大輝(`文書`)。
 - 作り直した効果は、既存の `run_lap_variants.bat` で確認できる。今回は計測を取らない前提。
 - 2-A〜2-C のうち、効果が測れているものはない。カメラ構成の効果は `推定`(破棄されたカメラの解放が起きない原因は未特定: A-4)。
+
+## 3. 描画系の照合で分かったこと(2026/11/27)
+
+`b8f808b` のコードと、シーン・Prefab・`.asset` の YAML を読んだ(`コード`)。Editor では未確認。
+
+- Volume は、ビルドのシーンに 4 個(`Map` の `Global Volume` と `Glitch`、`Menu` と `Opening` の `Local Volume`)と、`Menu` の `CinemachineVolumeSettings` が 1 個。Prefab の中の Volume と、`CustomPassVolume` はない。
+- Volume Profile は 8 個(V-1〜V-8 と同じ)。シーンの Volume が有効にしている Rich FX は Glitch と HueSaturationInvert で、`garage!move` の ChromaLines は無効。
+- Rich FX の登録(V-10): 新しい形式の一覧(`Assembly-CSharp-firstpass`。HueSaturationInvert、Glitch、Slice、Underwater)は、`Plugins` 配下で asmdef のないスクリプトの場所と合う。古い形式(`Assembly-CSharp`)は合わないので、新しい形式が有効とみられる(`推定`)。
+- `Result`: カメラの動的解像度が無効なので DLSS が動かない。`Result.unity` に Volume がなく、HDRP アセットの既定(`Map2025`)がかかる。実行時に表示用のカメラも作る。FPS が低い原因は未特定(この 3 点は候補。影響は `推定`)。
+- `UtilityPoleCable`: 電柱の Prefab は、常駐の `MapEnvironment` が参照する。全 State で毎フレーム動くとみられる(`推定`。Prefab の有効・無効は未確認)。
+- `CurveSign`(`UI/CurveSign.cs`。70 個): `Update` は判定 1 回、`Start` で `GameObject.Find`。毎フレームの重い処理はない。一覧には入っていない。
